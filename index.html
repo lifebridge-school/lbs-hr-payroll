@@ -7,79 +7,76 @@
   <meta name="theme-color" content="#176B42">
 
   <title>LBS HR & Payroll</title>
-
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="./style.css">
 </head>
 
 <body>
 
   <main class="page-container">
 
-    <!-- COMPLETE OFFICIAL SCHOOL HEADER -->
+    <!-- ORIGINAL OFFICIAL SCHOOL HEADER -->
     <header class="school-header">
       <img
-        src="images/lbs-header.webp.png"
-        alt="Life Bridge International Language School"
+        src="./images/lbs-header.webp.png"
+        alt="Official Life Bridge International Language School Header"
         class="school-header-image"
       >
     </header>
 
-    <!-- MAIN LOGIN SECTION -->
+    <!-- LOGIN SECTION -->
     <section class="login-card">
 
-      <div class="welcome-icon">
-        <span>LBS</span>
-      </div>
-
-      <div class="system-title">
+      <div class="system-heading">
+        <span class="system-label">STAFF MANAGEMENT SYSTEM</span>
         <h1>LBS HR & Payroll</h1>
-        <p>Human Resources & Payroll Management System</p>
+        <p>Human Resources & Payroll Management</p>
       </div>
 
       <div class="welcome-message">
         <h2>Welcome to LBS Staff</h2>
-
         <p>
-          Access your staff services by signing in
-          with your authorized Google account.
+          Sign in with your authorized Google account
+          to access your staff services.
         </p>
       </div>
 
-      <!-- GOOGLE LOGIN -->
       <button
         type="button"
         id="googleLoginBtn"
         class="google-login-btn"
       >
         <span class="google-icon">G</span>
-        <span>Sign in with Google</span>
+        <span>Continue with Google</span>
       </button>
 
       <p id="loginMessage" class="login-message"></p>
 
-      <div class="login-divider"></div>
+      <div class="section-divider">
+        <span>STAFF SERVICES</span>
+      </div>
 
-      <!-- SERVICES -->
       <div class="services">
+
         <div class="service-item">
-          <span>◷</span>
+          <span class="service-icon">◷</span>
           <p>Attendance</p>
         </div>
 
         <div class="service-item">
-          <span>▤</span>
+          <span class="service-icon">▤</span>
           <p>Payroll</p>
         </div>
 
         <div class="service-item">
-          <span>✓</span>
+          <span class="service-icon">✓</span>
           <p>KPI</p>
         </div>
 
         <div class="service-item">
-          <span>▣</span>
+          <span class="service-icon">▣</span>
           <p>Leave</p>
         </div>
+
       </div>
 
       <footer class="login-footer">
@@ -91,8 +88,7 @@
 
   </main>
 
-  <!-- Firebase application script will be connected here -->
-  <script type="module" src="app.js"></script>
+  <script type="module" src="./app.js"></script>
 
 </body>
 </html>
