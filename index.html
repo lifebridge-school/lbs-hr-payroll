@@ -13,50 +13,85 @@
 
 <body>
 
-  <main class="login-container">
+  <main class="page-container">
 
+    <!-- COMPLETE OFFICIAL SCHOOL HEADER -->
+    <header class="school-header">
+      <img
+        src="images/lbs-header.webp"
+        alt="Life Bridge International Language School"
+        class="school-header-image"
+      >
+    </header>
+
+    <!-- MAIN LOGIN SECTION -->
     <section class="login-card">
 
-      <div class="school-logo">
-        <span class="logo-icon">LBS</span>
+      <div class="welcome-icon">
+        <span>LBS</span>
       </div>
 
-      <h1>LBS HR & Payroll</h1>
-
-      <p class="school-name">
-        Life Bridge International School
-      </p>
+      <div class="system-title">
+        <h1>LBS HR & Payroll</h1>
+        <p>Human Resources & Payroll Management System</p>
+      </div>
 
       <div class="welcome-message">
-        <h2>Welcome!</h2>
+        <h2>Welcome to LBS Staff</h2>
+
         <p>
-          Sign in with your school-authorized
-          Google account to continue.
+          Access your staff services by signing in
+          with your authorized Google account.
         </p>
       </div>
 
+      <!-- GOOGLE LOGIN -->
       <button
+        type="button"
         id="googleLoginBtn"
         class="google-login-btn"
-        type="button"
       >
         <span class="google-icon">G</span>
-        Sign in with Google
+        <span>Sign in with Google</span>
       </button>
 
       <p id="loginMessage" class="login-message"></p>
 
-      <div class="login-footer">
-        <p>Attendance • Payroll • KPI • Leave</p>
-        <small>
-          © 2026 Life Bridge International School
-        </small>
+      <div class="login-divider"></div>
+
+      <!-- SERVICES -->
+      <div class="services">
+        <div class="service-item">
+          <span>◷</span>
+          <p>Attendance</p>
+        </div>
+
+        <div class="service-item">
+          <span>▤</span>
+          <p>Payroll</p>
+        </div>
+
+        <div class="service-item">
+          <span>✓</span>
+          <p>KPI</p>
+        </div>
+
+        <div class="service-item">
+          <span>▣</span>
+          <p>Leave</p>
+        </div>
       </div>
+
+      <footer class="login-footer">
+        <p>Life Bridge International Language School</p>
+        <small>© 2026 LBS HR & Payroll</small>
+      </footer>
 
     </section>
 
   </main>
 
+  <!-- Firebase application script will be connected here -->
   <script type="module" src="app.js"></script>
 
 </body>
