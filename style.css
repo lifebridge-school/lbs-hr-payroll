@@ -1,7 +1,7 @@
 
 /* ==========================================
    LBS HR & PAYROLL
-   Official LBS Green and Yellow Theme
+   Professional School Management Design
 ========================================== */
 
 :root {
@@ -11,10 +11,10 @@
   --yellow: #f4c542;
   --white: #ffffff;
   --text: #29372f;
-  --muted: #78847c;
+  --muted: #77847b;
   --border: #e3eae5;
-  --background: #f4f7f4;
-  --shadow: 0 12px 35px rgba(20, 65, 40, 0.09);
+  --background: #f3f7f3;
+  --shadow: 0 12px 32px rgba(25, 70, 43, 0.08);
 }
 
 * {
@@ -30,9 +30,7 @@ body {
   min-height: 100vh;
 }
 
-/* ==========================================
-   PAGE LAYOUT
-========================================== */
+/* PAGE */
 
 .page-container {
   width: 100%;
@@ -40,22 +38,20 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 30px 18px;
+  padding: 30px 20px 45px;
 }
 
-/* ==========================================
-   OFFICIAL SCHOOL HEADER
-   Uses the complete original LBS image
-========================================== */
+/* OFFICIAL SCHOOL HEADER */
+/* Original image remains unchanged */
 
 .school-header {
   width: 100%;
-  max-width: 1100px;
-  margin: 0 auto 28px;
-  background: var(--white);
-  border-radius: 12px;
+  max-width: 1000px;
+  margin: 0 auto 20px;
+  padding: 0;
+  background: #ffffff;
+  border-radius: 10px;
   overflow: hidden;
-  border-bottom: 5px solid var(--yellow);
   box-shadow: var(--shadow);
 }
 
@@ -66,68 +62,61 @@ body {
   object-fit: contain;
 }
 
-/* ==========================================
-   LOGIN CARD
-========================================== */
+/* LOGIN CARD */
 
 .login-card {
   width: 100%;
-  max-width: 460px;
-  padding: 38px 32px;
+  max-width: 540px;
+  padding: 38px 38px 28px;
   background: var(--white);
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: 18px;
   box-shadow: var(--shadow);
   text-align: center;
 }
 
-/* ==========================================
-   LBS ICON
-========================================== */
+/* SYSTEM HEADING */
 
-.welcome-icon {
-  width: 76px;
-  height: 76px;
-  margin: 0 auto 18px;
-  border: 3px solid var(--yellow);
-  border-radius: 50%;
+.system-heading {
+  padding-bottom: 24px;
+  border-bottom: 3px solid var(--yellow);
+}
+
+.system-label {
+  display: inline-block;
+  color: var(--green);
   background: var(--light-green);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.welcome-icon span {
-  color: var(--green);
-  font-size: 25px;
-  font-weight: 900;
-}
-
-/* ==========================================
-   TITLES
-========================================== */
-
-.system-title h1 {
-  color: var(--green);
-  font-size: 28px;
+  padding: 7px 13px;
+  border-radius: 20px;
+  font-size: 10px;
   font-weight: 800;
-  margin-bottom: 8px;
+  letter-spacing: 1.2px;
+  margin-bottom: 13px;
 }
 
-.system-title p {
+.system-heading h1 {
+  color: var(--green);
+  font-size: 30px;
+  font-weight: 800;
+  margin-bottom: 7px;
+}
+
+.system-heading p {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
 }
 
+/* WELCOME */
+
 .welcome-message {
-  margin: 30px 0 25px;
+  margin: 26px 0 23px;
 }
 
 .welcome-message h2 {
   font-size: 21px;
   color: var(--text);
-  margin-bottom: 10px;
+  margin-bottom: 9px;
 }
 
 .welcome-message p {
@@ -136,14 +125,12 @@ body {
   line-height: 1.8;
 }
 
-/* ==========================================
-   GOOGLE SIGN-IN BUTTON
-========================================== */
+/* GOOGLE BUTTON */
 
 .google-login-btn {
   width: 100%;
   min-height: 54px;
-  padding: 12px 18px;
+  padding: 13px 18px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--white);
@@ -161,7 +148,7 @@ body {
 .google-login-btn:hover {
   border-color: var(--green);
   background: #f7faf7;
-  box-shadow: 0 4px 12px rgba(20, 65, 40, 0.08);
+  box-shadow: 0 4px 12px rgba(20,65,40,0.07);
 }
 
 .google-login-btn:disabled {
@@ -175,52 +162,68 @@ body {
   color: #4285f4;
 }
 
-/* ==========================================
-   LOGIN MESSAGE
-========================================== */
+/* LOGIN MESSAGE */
 
 .login-message {
-  min-height: 24px;
-  margin-top: 14px;
+  min-height: 22px;
+  margin-top: 12px;
   color: var(--muted);
   font-size: 13px;
   line-height: 1.6;
 }
 
-/* ==========================================
-   DIVIDER
-========================================== */
+/* SERVICE SECTION */
 
-.login-divider {
-  width: 100%;
-  height: 1px;
-  background: var(--border);
-  margin: 22px 0;
+.section-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 23px 0 15px;
 }
 
-/* ==========================================
-   STAFF SERVICES
-========================================== */
+.section-divider::before,
+.section-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.section-divider span {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+}
+
+/* SERVICE CARDS */
 
 .services {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
+  gap: 11px;
 }
 
 .service-item {
   min-width: 0;
-  padding: 14px 4px;
-  border-radius: 10px;
+  padding: 18px 5px 15px;
+  border: 1px solid transparent;
+  border-radius: 11px;
   background: var(--light-green);
+  transition: 0.2s ease;
 }
 
-.service-item span {
+.service-item:hover {
+  border-color: var(--yellow);
+  background: #f2f8f3;
+}
+
+.service-icon {
   display: block;
   color: var(--green);
-  font-size: 23px;
+  font-size: 25px;
   font-weight: 700;
-  margin-bottom: 7px;
+  margin-bottom: 9px;
 }
 
 .service-item p {
@@ -229,13 +232,11 @@ body {
   font-weight: 700;
 }
 
-/* ==========================================
-   FOOTER
-========================================== */
+/* FOOTER */
 
 .login-footer {
-  margin-top: 30px;
-  padding-top: 20px;
+  margin-top: 27px;
+  padding-top: 19px;
   border-top: 1px solid var(--border);
 }
 
@@ -251,44 +252,47 @@ body {
   font-size: 11px;
 }
 
-/* ==========================================
-   MOBILE RESPONSIVE DESIGN
-========================================== */
+/* AUTHENTICATION STATUS */
+
+#accountStatus {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+/* RESPONSIVE DESIGN */
 
 @media (max-width: 600px) {
 
   .page-container {
-    padding: 16px 12px;
+    padding: 15px 12px 30px;
   }
 
   .school-header {
-    margin-bottom: 20px;
-    border-radius: 8px;
+    margin-bottom: 17px;
+    border-radius: 7px;
   }
 
   .login-card {
-    padding: 30px 20px;
-    border-radius: 16px;
+    padding: 28px 20px 23px;
+    border-radius: 14px;
   }
 
-  .system-title h1 {
-    font-size: 24px;
+  .system-heading h1 {
+    font-size: 25px;
   }
 
   .welcome-message h2 {
     font-size: 19px;
   }
 
-  .welcome-message p {
-    font-size: 13px;
-  }
-
   .services {
-    gap: 6px;
+    gap: 7px;
   }
 
   .service-item {
-    padding: 12px 2px;
+    padding: 14px 3px;
   }
 
   .service-item p {
@@ -299,11 +303,11 @@ body {
 @media (max-width: 350px) {
 
   .login-card {
-    padding: 26px 14px;
+    padding: 24px 13px;
   }
 
-  .system-title h1 {
-    font-size: 21px;
+  .system-heading h1 {
+    font-size: 22px;
   }
 
   .service-item p {
