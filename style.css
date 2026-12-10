@@ -1,21 +1,20 @@
 
-/* =========================================
+/* ==========================================
    LBS HR & PAYROLL
-   Official School Theme
-   Green, Yellow and White
-========================================= */
+   Official LBS Green and Yellow Theme
+========================================== */
 
 :root {
-  --lbs-green: #176b42;
-  --lbs-dark-green: #105333;
-  --lbs-light-green: #eaf4ed;
-  --lbs-yellow: #f4c542;
-  --lbs-white: #ffffff;
-  --lbs-text: #26352d;
-  --lbs-muted: #718078;
-  --lbs-border: #e1e9e3;
-  --lbs-background: #f5f8f5;
-  --lbs-shadow: 0 12px 35px rgba(20, 65, 40, 0.09);
+  --green: #176b42;
+  --dark-green: #105333;
+  --light-green: #eaf4ed;
+  --yellow: #f4c542;
+  --white: #ffffff;
+  --text: #29372f;
+  --muted: #78847c;
+  --border: #e3eae5;
+  --background: #f4f7f4;
+  --shadow: 0 12px 35px rgba(20, 65, 40, 0.09);
 }
 
 * {
@@ -26,168 +25,142 @@
 
 body {
   font-family: Arial, "Noto Sans Khmer", sans-serif;
-  background: var(--lbs-background);
-  color: var(--lbs-text);
+  background: var(--background);
+  color: var(--text);
   min-height: 100vh;
 }
 
-/* =========================================
-   MAIN PAGE
-========================================= */
+/* ==========================================
+   PAGE LAYOUT
+========================================== */
 
-.login-container {
+.page-container {
+  width: 100%;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 24px 16px;
+  padding: 30px 18px;
 }
 
-/* =========================================
-   SCHOOL HEADER
-   Reserved for official LBS branding
-========================================= */
+/* ==========================================
+   OFFICIAL SCHOOL HEADER
+   Uses the complete original LBS image
+========================================== */
 
 .school-header {
   width: 100%;
-  max-width: 850px;
-  background: var(--lbs-white);
-  border-radius: 16px;
-  padding: 18px 24px;
-  margin-bottom: 22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  border-bottom: 5px solid var(--lbs-yellow);
-  box-shadow: var(--lbs-shadow);
-  text-align: center;
+  max-width: 1100px;
+  margin: 0 auto 28px;
+  background: var(--white);
+  border-radius: 12px;
+  overflow: hidden;
+  border-bottom: 5px solid var(--yellow);
+  box-shadow: var(--shadow);
 }
 
-.school-header img {
-  width: 85px;
-  height: 85px;
+.school-header-image {
+  display: block;
+  width: 100%;
+  height: auto;
   object-fit: contain;
-  flex-shrink: 0;
 }
 
-.school-header-text {
-  min-width: 0;
-}
-
-.school-header .school-khmer {
-  color: var(--lbs-green);
-  font-size: 21px;
-  font-weight: 700;
-  line-height: 1.7;
-}
-
-.school-header .school-english {
-  color: var(--lbs-dark-green);
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-  line-height: 1.5;
-}
-
-/* =========================================
+/* ==========================================
    LOGIN CARD
-========================================= */
+========================================== */
 
 .login-card {
   width: 100%;
-  max-width: 440px;
-  background: var(--lbs-white);
-  border-radius: 20px;
+  max-width: 460px;
   padding: 38px 32px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
   text-align: center;
-  box-shadow: var(--lbs-shadow);
-  border: 1px solid var(--lbs-border);
 }
 
-/* =========================================
-   LOGO PLACEHOLDER
-========================================= */
+/* ==========================================
+   LBS ICON
+========================================== */
 
-.school-logo {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 18px;
-}
-
-.logo-icon {
+.welcome-icon {
   width: 76px;
   height: 76px;
+  margin: 0 auto 18px;
+  border: 3px solid var(--yellow);
   border-radius: 50%;
-  background: var(--lbs-light-green);
-  border: 3px solid var(--lbs-yellow);
-  color: var(--lbs-green);
+  background: var(--light-green);
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.welcome-icon span {
+  color: var(--green);
   font-size: 25px;
   font-weight: 900;
 }
 
-/* =========================================
+/* ==========================================
    TITLES
-========================================= */
+========================================== */
 
-.login-card h1 {
-  color: var(--lbs-green);
-  font-size: 27px;
+.system-title h1 {
+  color: var(--green);
+  font-size: 28px;
   font-weight: 800;
-  margin-bottom: 7px;
+  margin-bottom: 8px;
 }
 
-.school-name {
-  color: var(--lbs-muted);
+.system-title p {
+  color: var(--muted);
   font-size: 13px;
-  margin-bottom: 30px;
+  line-height: 1.6;
 }
 
 .welcome-message {
-  margin-bottom: 25px;
+  margin: 30px 0 25px;
 }
 
 .welcome-message h2 {
-  font-size: 22px;
-  color: var(--lbs-text);
-  margin-bottom: 9px;
+  font-size: 21px;
+  color: var(--text);
+  margin-bottom: 10px;
 }
 
 .welcome-message p {
-  color: var(--lbs-muted);
+  color: var(--muted);
   font-size: 14px;
-  line-height: 1.7;
+  line-height: 1.8;
 }
 
-/* =========================================
-   GOOGLE LOGIN BUTTON
-========================================= */
+/* ==========================================
+   GOOGLE SIGN-IN BUTTON
+========================================== */
 
 .google-login-btn {
   width: 100%;
-  min-height: 52px;
+  min-height: 54px;
   padding: 12px 18px;
-  border: 1px solid var(--lbs-border);
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--lbs-white);
-  color: #303030;
+  background: var(--white);
+  color: #333333;
   font-size: 15px;
   font-weight: 700;
-  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 12px;
-  transition: all 0.2s ease;
+  cursor: pointer;
+  transition: 0.2s ease;
 }
 
 .google-login-btn:hover {
+  border-color: var(--green);
   background: #f7faf7;
-  border-color: var(--lbs-green);
   box-shadow: 0 4px 12px rgba(20, 65, 40, 0.08);
 }
 
@@ -197,106 +170,143 @@ body {
 }
 
 .google-icon {
-  font-size: 21px;
+  font-size: 22px;
   font-weight: 900;
   color: #4285f4;
 }
 
-/* =========================================
-   MESSAGES
-========================================= */
+/* ==========================================
+   LOGIN MESSAGE
+========================================== */
 
 .login-message {
   min-height: 24px;
   margin-top: 14px;
+  color: var(--muted);
   font-size: 13px;
-  color: var(--lbs-muted);
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
-/* =========================================
+/* ==========================================
+   DIVIDER
+========================================== */
+
+.login-divider {
+  width: 100%;
+  height: 1px;
+  background: var(--border);
+  margin: 22px 0;
+}
+
+/* ==========================================
+   STAFF SERVICES
+========================================== */
+
+.services {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.service-item {
+  min-width: 0;
+  padding: 14px 4px;
+  border-radius: 10px;
+  background: var(--light-green);
+}
+
+.service-item span {
+  display: block;
+  color: var(--green);
+  font-size: 23px;
+  font-weight: 700;
+  margin-bottom: 7px;
+}
+
+.service-item p {
+  color: var(--dark-green);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ==========================================
    FOOTER
-========================================= */
+========================================== */
 
 .login-footer {
-  margin-top: 32px;
+  margin-top: 30px;
   padding-top: 20px;
-  border-top: 1px solid var(--lbs-border);
+  border-top: 1px solid var(--border);
 }
 
 .login-footer p {
-  color: var(--lbs-green);
+  color: var(--green);
   font-size: 12px;
   font-weight: 700;
-  margin-bottom: 9px;
+  margin-bottom: 8px;
 }
 
 .login-footer small {
-  color: var(--lbs-muted);
+  color: var(--muted);
   font-size: 11px;
 }
 
-/* =========================================
-   RESPONSIVE DESIGN
-========================================= */
+/* ==========================================
+   MOBILE RESPONSIVE DESIGN
+========================================== */
 
 @media (max-width: 600px) {
 
-  .login-container {
-    justify-content: flex-start;
+  .page-container {
     padding: 16px 12px;
   }
 
   .school-header {
-    padding: 14px 12px;
-    gap: 10px;
-    margin-bottom: 16px;
-  }
-
-  .school-header img {
-    width: 62px;
-    height: 62px;
-  }
-
-  .school-header .school-khmer {
-    font-size: 15px;
-  }
-
-  .school-header .school-english {
-    font-size: 12px;
-    letter-spacing: 0;
+    margin-bottom: 20px;
+    border-radius: 8px;
   }
 
   .login-card {
-    padding: 30px 22px;
+    padding: 30px 20px;
     border-radius: 16px;
   }
 
-  .login-card h1 {
-    font-size: 23px;
+  .system-title h1 {
+    font-size: 24px;
   }
 
   .welcome-message h2 {
-    font-size: 20px;
+    font-size: 19px;
+  }
+
+  .welcome-message p {
+    font-size: 13px;
+  }
+
+  .services {
+    gap: 6px;
+  }
+
+  .service-item {
+    padding: 12px 2px;
+  }
+
+  .service-item p {
+    font-size: 11px;
   }
 }
 
-@media (max-width: 360px) {
+@media (max-width: 350px) {
 
-  .school-header {
-    flex-direction: column;
+  .login-card {
+    padding: 26px 14px;
   }
 
-  .school-header img {
-    width: 68px;
-    height: 68px;
+  .system-title h1 {
+    font-size: 21px;
   }
 
-  .school-header .school-khmer {
-    font-size: 14px;
-  }
-
-  .school-header .school-english {
-    font-size: 11px;
+  .service-item p {
+    font-size: 10px;
   }
 }
