@@ -1,0 +1,302 @@
+
+/* =========================================
+   LBS HR & PAYROLL
+   Official School Theme
+   Green, Yellow and White
+========================================= */
+
+:root {
+  --lbs-green: #176b42;
+  --lbs-dark-green: #105333;
+  --lbs-light-green: #eaf4ed;
+  --lbs-yellow: #f4c542;
+  --lbs-white: #ffffff;
+  --lbs-text: #26352d;
+  --lbs-muted: #718078;
+  --lbs-border: #e1e9e3;
+  --lbs-background: #f5f8f5;
+  --lbs-shadow: 0 12px 35px rgba(20, 65, 40, 0.09);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Arial, "Noto Sans Khmer", sans-serif;
+  background: var(--lbs-background);
+  color: var(--lbs-text);
+  min-height: 100vh;
+}
+
+/* =========================================
+   MAIN PAGE
+========================================= */
+
+.login-container {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+
+/* =========================================
+   SCHOOL HEADER
+   Reserved for official LBS branding
+========================================= */
+
+.school-header {
+  width: 100%;
+  max-width: 850px;
+  background: var(--lbs-white);
+  border-radius: 16px;
+  padding: 18px 24px;
+  margin-bottom: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  border-bottom: 5px solid var(--lbs-yellow);
+  box-shadow: var(--lbs-shadow);
+  text-align: center;
+}
+
+.school-header img {
+  width: 85px;
+  height: 85px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.school-header-text {
+  min-width: 0;
+}
+
+.school-header .school-khmer {
+  color: var(--lbs-green);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.7;
+}
+
+.school-header .school-english {
+  color: var(--lbs-dark-green);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  line-height: 1.5;
+}
+
+/* =========================================
+   LOGIN CARD
+========================================= */
+
+.login-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--lbs-white);
+  border-radius: 20px;
+  padding: 38px 32px;
+  text-align: center;
+  box-shadow: var(--lbs-shadow);
+  border: 1px solid var(--lbs-border);
+}
+
+/* =========================================
+   LOGO PLACEHOLDER
+========================================= */
+
+.school-logo {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 18px;
+}
+
+.logo-icon {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--lbs-light-green);
+  border: 3px solid var(--lbs-yellow);
+  color: var(--lbs-green);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 25px;
+  font-weight: 900;
+}
+
+/* =========================================
+   TITLES
+========================================= */
+
+.login-card h1 {
+  color: var(--lbs-green);
+  font-size: 27px;
+  font-weight: 800;
+  margin-bottom: 7px;
+}
+
+.school-name {
+  color: var(--lbs-muted);
+  font-size: 13px;
+  margin-bottom: 30px;
+}
+
+.welcome-message {
+  margin-bottom: 25px;
+}
+
+.welcome-message h2 {
+  font-size: 22px;
+  color: var(--lbs-text);
+  margin-bottom: 9px;
+}
+
+.welcome-message p {
+  color: var(--lbs-muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* =========================================
+   GOOGLE LOGIN BUTTON
+========================================= */
+
+.google-login-btn {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 18px;
+  border: 1px solid var(--lbs-border);
+  border-radius: 10px;
+  background: var(--lbs-white);
+  color: #303030;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  transition: all 0.2s ease;
+}
+
+.google-login-btn:hover {
+  background: #f7faf7;
+  border-color: var(--lbs-green);
+  box-shadow: 0 4px 12px rgba(20, 65, 40, 0.08);
+}
+
+.google-login-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.google-icon {
+  font-size: 21px;
+  font-weight: 900;
+  color: #4285f4;
+}
+
+/* =========================================
+   MESSAGES
+========================================= */
+
+.login-message {
+  min-height: 24px;
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--lbs-muted);
+  line-height: 1.5;
+}
+
+/* =========================================
+   FOOTER
+========================================= */
+
+.login-footer {
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--lbs-border);
+}
+
+.login-footer p {
+  color: var(--lbs-green);
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 9px;
+}
+
+.login-footer small {
+  color: var(--lbs-muted);
+  font-size: 11px;
+}
+
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 600px) {
+
+  .login-container {
+    justify-content: flex-start;
+    padding: 16px 12px;
+  }
+
+  .school-header {
+    padding: 14px 12px;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .school-header img {
+    width: 62px;
+    height: 62px;
+  }
+
+  .school-header .school-khmer {
+    font-size: 15px;
+  }
+
+  .school-header .school-english {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+
+  .login-card {
+    padding: 30px 22px;
+    border-radius: 16px;
+  }
+
+  .login-card h1 {
+    font-size: 23px;
+  }
+
+  .welcome-message h2 {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 360px) {
+
+  .school-header {
+    flex-direction: column;
+  }
+
+  .school-header img {
+    width: 68px;
+    height: 68px;
+  }
+
+  .school-header .school-khmer {
+    font-size: 14px;
+  }
+
+  .school-header .school-english {
+    font-size: 11px;
+  }
+}
