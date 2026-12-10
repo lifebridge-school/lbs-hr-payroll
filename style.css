@@ -1,7 +1,7 @@
 
 /* ==========================================
    LBS HR & PAYROLL
-   Professional School Management Design
+   Professional Green and Gold Design
 ========================================== */
 
 :root {
@@ -11,10 +11,10 @@
   --yellow: #f4c542;
   --white: #ffffff;
   --text: #29372f;
-  --muted: #77847b;
-  --border: #e3eae5;
-  --background: #f3f7f3;
-  --shadow: 0 12px 32px rgba(25, 70, 43, 0.08);
+  --muted: #748078;
+  --border: #e1e9e3;
+  --background: #f1f6f2;
+  --shadow: 0 12px 35px rgba(20, 65, 40, 0.09);
 }
 
 * {
@@ -35,24 +35,33 @@ body {
 .page-container {
   width: 100%;
   min-height: 100vh;
+  padding: 24px 20px 35px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+/* ONE SHARED CONTAINER */
+
+.portal-shell {
+  width: 100%;
+  max-width: 1000px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  padding: 30px 20px 45px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--white);
+  box-shadow: var(--shadow);
 }
 
 /* OFFICIAL SCHOOL HEADER */
-/* Original image remains unchanged */
 
 .school-header {
   width: 100%;
-  max-width: 1000px;
-  margin: 0 auto 20px;
   padding: 0;
-  background: #ffffff;
-  border-radius: 10px;
-  overflow: hidden;
-  box-shadow: var(--shadow);
+  margin: 0;
+  background: var(--white);
+  border-bottom: 5px solid var(--yellow);
 }
 
 .school-header-image {
@@ -66,89 +75,111 @@ body {
 
 .login-card {
   width: 100%;
-  max-width: 540px;
-  padding: 38px 38px 28px;
+  padding: 24px 65px 25px;
   background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  box-shadow: var(--shadow);
   text-align: center;
 }
 
-/* SYSTEM HEADING */
+/* PEOPLE AND MONEY ICON */
 
-.system-heading {
-  padding-bottom: 24px;
-  border-bottom: 3px solid var(--yellow);
-}
-
-.system-label {
-  display: inline-block;
-  color: var(--green);
+.hr-payroll-icon {
+  width: 112px;
+  height: 76px;
+  margin: 0 auto 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: var(--light-green);
-  padding: 7px 13px;
-  border-radius: 20px;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 1.2px;
-  margin-bottom: 13px;
+  border: 3px solid var(--yellow);
+  border-radius: 22px;
 }
+
+.hr-payroll-icon svg {
+  width: 88px;
+  height: 55px;
+}
+
+/* TITLE */
 
 .system-heading h1 {
   color: var(--green);
-  font-size: 30px;
+  font-size: 34px;
   font-weight: 800;
-  margin-bottom: 7px;
+  margin-bottom: 5px;
 }
 
 .system-heading p {
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.6;
+  color: #526c60;
+  font-size: 16px;
+  line-height: 1.5;
 }
 
-/* WELCOME */
+/* GOLD DIVIDER */
+
+.gold-divider {
+  width: 100%;
+  height: 4px;
+  background: var(--yellow);
+  border-radius: 5px;
+  margin: 19px auto 17px;
+}
+
+/* GREETING */
 
 .welcome-message {
-  margin: 26px 0 23px;
+  margin-bottom: 20px;
 }
 
-.welcome-message h2 {
-  font-size: 21px;
-  color: var(--text);
-  margin-bottom: 9px;
-}
-
-.welcome-message p {
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.8;
-}
-
-/* GOOGLE BUTTON */
-
-.google-login-btn {
-  width: 100%;
-  min-height: 54px;
-  padding: 13px 18px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--white);
-  color: #333333;
-  font-size: 15px;
-  font-weight: 700;
+.greeting-line {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 12px;
+  margin-bottom: 7px;
+}
+
+.greeting-icon {
+  font-size: 34px;
+  color: #e8b700;
+  line-height: 1;
+}
+
+.welcome-message h2 {
+  color: #26372e;
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.welcome-message p {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* GOOGLE LOGIN */
+
+.google-login-btn {
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 20px;
+  border: 1px solid #cfd7d1;
+  border-radius: 11px;
+  background: var(--white);
+  color: #252525;
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
   cursor: pointer;
   transition: 0.2s ease;
 }
 
 .google-login-btn:hover {
   border-color: var(--green);
-  background: #f7faf7;
-  box-shadow: 0 4px 12px rgba(20,65,40,0.07);
+  background: #f8fbf8;
+  box-shadow: 0 4px 12px rgba(20, 65, 40, 0.07);
 }
 
 .google-login-btn:disabled {
@@ -156,29 +187,28 @@ body {
   cursor: not-allowed;
 }
 
-.google-icon {
-  font-size: 22px;
-  font-weight: 900;
-  color: #4285f4;
+.google-logo {
+  width: 27px;
+  height: 27px;
 }
 
 /* LOGIN MESSAGE */
 
 .login-message {
-  min-height: 22px;
-  margin-top: 12px;
+  min-height: 20px;
+  margin-top: 10px;
   color: var(--muted);
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.5;
 }
 
-/* SERVICE SECTION */
+/* STAFF SERVICES DIVIDER */
 
 .section-divider {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin: 23px 0 15px;
+  gap: 17px;
+  margin: 17px 0 13px;
 }
 
 .section-divider::before,
@@ -190,101 +220,130 @@ body {
 }
 
 .section-divider span {
-  color: var(--muted);
-  font-size: 10px;
+  color: #68756e;
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: 1.3px;
+  letter-spacing: 2px;
 }
 
-/* SERVICE CARDS */
+/* SERVICES */
 
 .services {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 11px;
+  gap: 12px;
 }
 
 .service-item {
   min-width: 0;
-  padding: 18px 5px 15px;
-  border: 1px solid transparent;
-  border-radius: 11px;
-  background: var(--light-green);
+  min-height: 96px;
+  padding: 13px 6px;
+  background: #e8f4e9;
+  border-radius: 13px;
+  color: var(--green);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   transition: 0.2s ease;
 }
 
 .service-item:hover {
-  border-color: var(--yellow);
-  background: #f2f8f3;
+  background: #dceedd;
+  transform: translateY(-2px);
 }
 
-.service-icon {
-  display: block;
+.service-item svg {
+  width: 34px;
+  height: 34px;
   color: var(--green);
-  font-size: 25px;
-  font-weight: 700;
-  margin-bottom: 9px;
 }
 
 .service-item p {
   color: var(--dark-green);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 800;
 }
 
 /* FOOTER */
 
 .login-footer {
-  margin-top: 27px;
-  padding-top: 19px;
+  margin-top: 18px;
+  padding-top: 13px;
   border-top: 1px solid var(--border);
 }
 
 .login-footer p {
   color: var(--green);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .login-footer small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
-/* AUTHENTICATION STATUS */
+/* SIGNED-IN STATUS */
 
 #accountStatus {
-  margin-top: 20px;
-  padding-top: 18px;
+  margin-top: 18px;
+  padding-top: 16px;
   border-top: 1px solid var(--border);
   overflow-wrap: anywhere;
 }
 
-/* RESPONSIVE DESIGN */
+/* MOBILE RESPONSIVE */
 
 @media (max-width: 600px) {
 
   .page-container {
-    padding: 15px 12px 30px;
+    padding: 10px;
   }
 
-  .school-header {
-    margin-bottom: 17px;
-    border-radius: 7px;
+  .portal-shell {
+    border-radius: 9px;
   }
 
   .login-card {
-    padding: 28px 20px 23px;
-    border-radius: 14px;
+    padding: 22px 17px;
+  }
+
+  .hr-payroll-icon {
+    width: 96px;
+    height: 66px;
+  }
+
+  .hr-payroll-icon svg {
+    width: 76px;
+    height: 48px;
   }
 
   .system-heading h1 {
-    font-size: 25px;
+    font-size: 27px;
+  }
+
+  .system-heading p {
+    font-size: 13px;
   }
 
   .welcome-message h2 {
     font-size: 19px;
+  }
+
+  .welcome-message p {
+    font-size: 13px;
+  }
+
+  .greeting-icon {
+    font-size: 27px;
+  }
+
+  .google-login-btn {
+    min-height: 52px;
+    font-size: 14px;
   }
 
   .services {
@@ -292,7 +351,13 @@ body {
   }
 
   .service-item {
-    padding: 14px 3px;
+    min-height: 82px;
+    padding: 10px 3px;
+  }
+
+  .service-item svg {
+    width: 28px;
+    height: 28px;
   }
 
   .service-item p {
@@ -300,14 +365,18 @@ body {
   }
 }
 
-@media (max-width: 350px) {
+@media (max-width: 360px) {
 
   .login-card {
-    padding: 24px 13px;
+    padding: 20px 12px;
   }
 
   .system-heading h1 {
-    font-size: 22px;
+    font-size: 23px;
+  }
+
+  .services {
+    gap: 5px;
   }
 
   .service-item p {
