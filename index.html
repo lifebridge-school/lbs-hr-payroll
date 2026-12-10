@@ -10,12 +10,10 @@
 </head>
 
 <body>
-
   <main class="page-container">
-
     <div class="portal-shell">
 
-      <!-- ORIGINAL SCHOOL HEADER -->
+      <!-- ORIGINAL OFFICIAL SCHOOL HEADER -->
       <header class="school-header">
         <img
           src="./images/lbs-header.webp.png"
@@ -24,11 +22,8 @@
         >
       </header>
 
-      <!-- GREEN SYSTEM BANNER -->
-      <div class="system-banner">
-        <span>LBS HR & PAYROLL</span>
-        <span class="banner-label">STAFF SERVICES</span>
-      </div>
+      <!-- THICK GREEN DIVIDER -->
+      <div class="header-divider"></div>
 
       <!-- LOGIN CARD -->
       <section class="login-card">
@@ -36,7 +31,8 @@
         <!-- PEOPLE AND MONEY ICON -->
         <div class="hr-payroll-icon">
           <svg viewBox="0 0 120 65"
-               xmlns="http://www.w3.org/2000/svg">
+               xmlns="http://www.w3.org/2000/svg"
+               aria-label="Human resources and payroll">
 
             <circle cx="27" cy="15" r="8" fill="#176B42"/>
             <circle cx="48" cy="12" r="10" fill="#176B42"/>
@@ -50,24 +46,30 @@
                   fill="#176B42"/>
 
             <rect x="85" y="7" width="32" height="45"
-                  rx="8" fill="#F4C542"/>
+                  rx="8" fill="#176B42"/>
             <circle cx="101" cy="29" r="11" fill="#FFFFFF"/>
 
             <text x="101" y="35"
                   font-size="17"
                   font-weight="bold"
                   text-anchor="middle"
-                  fill="#D69B16">$</text>
+                  fill="#176B42">$</text>
           </svg>
         </div>
 
+        <!-- SYSTEM TITLE -->
         <div class="system-heading">
           <h1>LBS HR & Payroll</h1>
           <p>Staff Resources & Payroll System</p>
         </div>
 
+        <!-- PERSONAL GREETING -->
         <div class="welcome-message">
-          <h2 id="greetingText">Good day!</h2>
+          <h2>
+            <span id="greetingIcon">☀</span>
+            <span id="greetingText">Good day!</span>
+          </h2>
+
           <p id="welcomeDescription">
             Sign in with your registered school Google account
             to access your staff services.
@@ -97,6 +99,7 @@
 
         <p id="loginMessage" class="login-message"></p>
 
+        <!-- SECURITY NOTE -->
         <div class="security-note">
           <span class="security-dot"></span>
           <span>Your access will be checked against the school's authorized staff list.</span>
@@ -158,6 +161,7 @@
 
         </div>
 
+        <!-- FOOTER -->
         <footer class="login-footer">
           <p>Life Bridge International Language School</p>
           <small>© 2026 LBS HR & Payroll</small>
@@ -168,6 +172,5 @@
   </main>
 
   <script type="module" src="./app.js"></script>
-
 </body>
 </html>
