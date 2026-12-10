@@ -5,19 +5,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#176B42">
-
   <title>LBS HR & Payroll</title>
-
   <link rel="stylesheet" href="./style.css">
 </head>
 
 <body>
-
   <main class="page-container">
-
     <div class="portal-shell">
 
-      <!-- ORIGINAL OFFICIAL LBS SCHOOL HEADER -->
+      <!-- ORIGINAL OFFICIAL SCHOOL HEADER -->
       <header class="school-header">
         <img
           src="./images/lbs-header.webp.png"
@@ -29,81 +25,46 @@
       <!-- THICK GREEN DIVIDER -->
       <div class="header-divider"></div>
 
-      <!-- MAIN LOGIN CARD -->
+      <!-- LOGIN CARD -->
       <section class="login-card">
 
-        <!-- HUMAN RESOURCES AND PAYROLL ICON -->
+        <!-- PEOPLE AND MONEY ICON -->
         <div class="hr-payroll-icon">
+          <svg viewBox="0 0 120 65"
+               xmlns="http://www.w3.org/2000/svg"
+               aria-label="Human resources and payroll">
 
-          <svg
-            viewBox="0 0 120 65"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-label="People and money"
-            role="img"
-          >
-
-            <!-- People -->
             <circle cx="27" cy="15" r="8" fill="#176B42"/>
             <circle cx="48" cy="12" r="10" fill="#176B42"/>
             <circle cx="69" cy="15" r="8" fill="#176B42"/>
 
-            <path
-              d="M8 48 Q8 28 27 28 Q43 28 43 48Z"
-              fill="#176B42"
-            />
+            <path d="M8 48 Q8 28 27 28 Q43 28 43 48Z"
+                  fill="#176B42"/>
+            <path d="M28 51 Q28 26 48 26 Q68 26 68 51Z"
+                  fill="#176B42"/>
+            <path d="M53 48 Q53 28 69 28 Q88 28 88 48Z"
+                  fill="#176B42"/>
 
-            <path
-              d="M28 51 Q28 26 48 26 Q68 26 68 51Z"
-              fill="#176B42"
-            />
+            <rect x="85" y="7" width="32" height="45"
+                  rx="8" fill="#176B42"/>
+            <circle cx="101" cy="29" r="11" fill="#FFFFFF"/>
 
-            <path
-              d="M53 48 Q53 28 69 28 Q88 28 88 48Z"
-              fill="#176B42"
-            />
-
-            <!-- Money -->
-            <rect
-              x="85"
-              y="7"
-              width="32"
-              height="45"
-              rx="8"
-              fill="#176B42"
-            />
-
-            <circle
-              cx="101"
-              cy="29"
-              r="11"
-              fill="#FFFFFF"
-            />
-
-            <text
-              x="101"
-              y="35"
-              font-size="17"
-              font-weight="bold"
-              text-anchor="middle"
-              fill="#176B42"
-            >$</text>
-
+            <text x="101" y="35"
+                  font-size="17"
+                  font-weight="bold"
+                  text-anchor="middle"
+                  fill="#176B42">$</text>
           </svg>
-
         </div>
 
         <!-- SYSTEM TITLE -->
         <div class="system-heading">
-
           <h1>LBS HR & Payroll</h1>
-
           <p>Staff Resources & Payroll System</p>
-
         </div>
 
-        <!-- PERSONALIZED GREETING -->
+        <!-- PERSONAL GREETING -->
         <div class="welcome-message">
-
           <h2>
             <span id="greetingIcon">☀</span>
             <span id="greetingText">Good day!</span>
@@ -113,60 +74,35 @@
             Sign in with your registered school Google account
             to access your staff services.
           </p>
-
         </div>
 
-        <!-- GOOGLE SIGN-IN BUTTON -->
+        <!-- GOOGLE LOGIN -->
         <button
           type="button"
           id="googleLoginBtn"
           class="google-login-btn"
         >
-
-          <svg
-            class="google-logo"
-            viewBox="0 0 48 48"
-            aria-hidden="true"
-          >
-
-            <path
-              fill="#4285F4"
-              d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11a9.4 9.4 0 0 1-4.1 6.2v5h6.6c3.9-3.6 6.1-8.7 6.1-14.8z"
-            />
-
-            <path
-              fill="#34A853"
-              d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5c-1.8 1.2-4 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.1A20 20 0 0 0 24 44z"
-            />
-
-            <path
-              fill="#FBBC05"
-              d="M12.6 27.7a12 12 0 0 1 0-7.4v-5.1H5.8a20 20 0 0 0 0 17.6l6.8-5.1z"
-            />
-
-            <path
-              fill="#EA4335"
-              d="M24 12.1c3 0 5.6 1 7.7 3.1l5.8-5.8C34 5.9 29.5 4 24 4A20 20 0 0 0 5.8 15.2l6.8 5.1c1.6-4.8 6.1-8.2 11.4-8.2z"
-            />
-
+          <svg class="google-logo"
+               viewBox="0 0 48 48"
+               aria-hidden="true">
+            <path fill="#4285F4"
+              d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11a9.4 9.4 0 0 1-4.1 6.2v5h6.6c3.9-3.6 6.1-8.7 6.1-14.8z"/>
+            <path fill="#34A853"
+              d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5c-1.8 1.2-4 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.1A20 20 0 0 0 24 44z"/>
+            <path fill="#FBBC05"
+              d="M12.6 27.7a12 12 0 0 1 0-7.4v-5.1H5.8a20 20 0 0 0 0 17.6l6.8-5.1z"/>
+            <path fill="#EA4335"
+              d="M24 12.1c3 0 5.6 1 7.7 3.1l5.8-5.8C34 5.9 29.5 4 24 4A20 20 0 0 0 5.8 15.2l6.8 5.1c1.6-4.8 6.1-8.2 11.4-8.2z"/>
           </svg>
-
           <span>Sign in with Google</span>
-
         </button>
 
         <p id="loginMessage" class="login-message"></p>
 
-        <!-- SECURITY INFORMATION -->
+        <!-- SECURITY NOTE -->
         <div class="security-note">
-
           <span class="security-dot"></span>
-
-          <span>
-            Your access will be checked against the school's
-            authorized staff list.
-          </span>
-
+          <span>Your access will be checked against the school's authorized staff list.</span>
         </div>
 
         <!-- STAFF SERVICES -->
@@ -176,139 +112,65 @@
 
         <div class="services">
 
-          <!-- ATTENDANCE -->
           <div class="service-item">
-
-            <svg viewBox="0 0 48 48" aria-hidden="true">
-              <circle
-                cx="24"
-                cy="24"
-                r="17"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="4"
-              />
-
-              <path
-                d="M24 13v12l8 5"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="4"
-                stroke-linecap="round"
-              />
+            <svg viewBox="0 0 48 48">
+              <circle cx="24" cy="24" r="17"
+                      fill="none" stroke="currentColor" stroke-width="4"/>
+              <path d="M24 13v12l8 5"
+                    fill="none" stroke="currentColor"
+                    stroke-width="4" stroke-linecap="round"/>
             </svg>
-
             <p>Attendance</p>
-
           </div>
 
-          <!-- PAYROLL -->
           <div class="service-item">
-
-            <svg viewBox="0 0 48 48" aria-hidden="true">
-
-              <rect
-                x="6"
-                y="10"
-                width="36"
-                height="28"
-                rx="5"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="3"
-              />
-
-              <circle
-                cx="24"
-                cy="24"
-                r="9"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="3"
-              />
-
-              <path
-                d="M24 17v14m4-10c-2-3-8-2-8 1 0 4 8 2 8 5 0 3-6 4-9 1"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-              />
-
+            <svg viewBox="0 0 48 48">
+              <rect x="6" y="10" width="36" height="28"
+                    rx="5" fill="none"
+                    stroke="currentColor" stroke-width="3"/>
+              <circle cx="24" cy="24" r="9"
+                      fill="none" stroke="currentColor" stroke-width="3"/>
+              <path d="M24 17v14m4-10c-2-3-8-2-8 1 0 4 8 2 8 5 0 3-6 4-9 1"
+                    fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round"/>
             </svg>
-
             <p>Payroll</p>
-
           </div>
 
-          <!-- KPI -->
           <div class="service-item">
-
-            <svg viewBox="0 0 48 48" aria-hidden="true">
-
-              <path
-                d="M8 25l10 10L40 11"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-
+            <svg viewBox="0 0 48 48">
+              <path d="M8 25l10 10L40 11"
+                    fill="none" stroke="currentColor"
+                    stroke-width="5" stroke-linecap="round"
+                    stroke-linejoin="round"/>
             </svg>
-
             <p>KPI</p>
-
           </div>
 
-          <!-- LEAVE -->
           <div class="service-item">
-
-            <svg viewBox="0 0 48 48" aria-hidden="true">
-
-              <rect
-                x="7"
-                y="10"
-                width="34"
-                height="31"
-                rx="4"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="3"
-              />
-
-              <path
-                d="M7 19h34M16 6v9m16-9v9"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="3"
-                stroke-linecap="round"
-              />
-
+            <svg viewBox="0 0 48 48">
+              <rect x="7" y="10" width="34" height="31"
+                    rx="4" fill="none"
+                    stroke="currentColor" stroke-width="3"/>
+              <path d="M7 19h34M16 6v9m16-9v9"
+                    fill="none" stroke="currentColor"
+                    stroke-width="3" stroke-linecap="round"/>
             </svg>
-
             <p>Leave</p>
-
           </div>
 
         </div>
 
         <!-- FOOTER -->
         <footer class="login-footer">
-
           <p>Life Bridge International Language School</p>
-
           <small>© 2026 LBS HR & Payroll</small>
-
         </footer>
 
       </section>
-
     </div>
-
   </main>
 
   <script type="module" src="./app.js"></script>
-
 </body>
 </html>
