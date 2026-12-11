@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -52,7 +53,7 @@
           <p>Staff Resources &amp; Payroll System</p>
         </div>
 
-        <!-- PERSONAL GREETING: app.js updates this after Google sign-in -->
+        <!-- PERSONAL GREETING -->
         <div class="welcome-message">
           <h2>
             <span id="greetingIcon" aria-hidden="true">☀</span>
@@ -98,7 +99,16 @@
         </div>
 
         <div class="services">
-          <div class="service-item">
+
+          <!-- ATTENDANCE: OPENS EXISTING GOOGLE FORM -->
+          <a
+            class="service-item"
+            href="https://docs.google.com/forms/d/e/1FAIpQLScooHv1aH5rued1WrUhkRKEmWAR_CxDCiAg8HKTVMi31zV44w/viewform?usp=sharing&amp;ouid=114541365132065716884"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open staff attendance Google Form"
+            style="text-decoration: none; color: inherit; cursor: pointer;"
+          >
             <svg viewBox="0 0 48 48" aria-hidden="true">
               <circle cx="24" cy="24" r="17" fill="none"
                       stroke="currentColor" stroke-width="4"/>
@@ -106,8 +116,9 @@
                     stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
             </svg>
             <p>Attendance</p>
-          </div>
+          </a>
 
+          <!-- PAYROLL -->
           <div class="service-item">
             <svg viewBox="0 0 48 48" aria-hidden="true">
               <rect x="6" y="10" width="36" height="28" rx="5"
@@ -121,6 +132,7 @@
             <p>Payroll</p>
           </div>
 
+          <!-- KPI -->
           <div class="service-item">
             <svg viewBox="0 0 48 48" aria-hidden="true">
               <path d="M8 25l10 10L40 11" fill="none"
@@ -130,6 +142,7 @@
             <p>KPI</p>
           </div>
 
+          <!-- LEAVE -->
           <div class="service-item">
             <svg viewBox="0 0 48 48" aria-hidden="true">
               <rect x="7" y="10" width="34" height="31" rx="4"
@@ -139,6 +152,7 @@
             </svg>
             <p>Leave</p>
           </div>
+
         </div>
 
         <!-- FOOTER -->
@@ -151,7 +165,7 @@
     </div>
   </main>
 
-  <!-- Keep the existing application logic unchanged -->
+  <!-- KEEP EXISTING FIREBASE APPLICATION LOGIC -->
   <script type="module" src="./app.js"></script>
 </body>
 </html>
