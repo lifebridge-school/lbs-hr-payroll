@@ -116,8 +116,17 @@ const profileButton =
 const profileNameElement =
   document.getElementById("profileName");
 
+const profileRoleElement =
+  document.getElementById("profileRole");
+
+const signedInEmailElement =
+  document.getElementById("signedInEmail");
+
 const greetingTextElement =
   document.getElementById("dashboardGreeting");
+
+const loginGreetingTextElement =
+  document.getElementById("loginGreetingText");
 
 const managementSection =
   document.getElementById("managementSection");
@@ -347,15 +356,37 @@ function getCambodiaGreeting() {
 
 }
 
-function updateDashboardGreeting() {
+function updateDashboardGreeting(account = null) {
+  const greeting = getCambodiaGreeting();
+
+  if (loginGreetingTextElement) {
+    loginGreetingTextElement.textContent = `${greeting}!`;
+  }
+
   if (greetingTextElement) {
-    greetingTextElement.textContent = getCambodiaGreeting();
+    const fullName = account
+      ? (account.name || "Staff Member")
+      : (profileNameElement?.textContent || "Staff Member");
+    const firstName = fullName.trim().split(/\s+/)[0] || fullName;
+    const greetingTitle =
+      account?.role === "receptionist"
+        ? "Miss"
+        : (account?.role === "teacher" || account?.role === "superAdmin")
+          ? "Teacher"
+          : "";
+    greetingTextElement.textContent = greetingTitle
+      ? `${greeting}, ${greetingTitle} ${firstName}`
+      : `${greeting}, ${firstName}`;
   }
 }
 
 // Refresh the greeting while the dashboard remains open,
 // using Cambodia local time rather than the device's time zone.
-setInterval(updateDashboardGreeting, 60 * 1000);
+let currentGreetingAccount = null;
+updateDashboardGreeting(currentGreetingAccount);
+setInterval(() => {
+  updateDashboardGreeting(currentGreetingAccount);
+}, 60 * 1000);
 
 function displayDashboard(user, account) {
 
@@ -369,9 +400,10 @@ function displayDashboard(user, account) {
     account.role;
 
   profileNameElement.textContent = displayName;
-  staffNameElement.textContent = `${displayRole} ${displayName}`;
-  staffRoleElement.textContent = displayRole;
-  updateDashboardGreeting();
+  profileRoleElement.textContent = displayRole;
+  signedInEmailElement.textContent = user.email || account.email || "";
+  currentGreetingAccount = { name: displayName, role: account.role };
+  updateDashboardGreeting(currentGreetingAccount);
 
   /* Management tools will be added later. */
   managementSection.hidden = true;
