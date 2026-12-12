@@ -370,16 +370,23 @@ function updateDashboardGreeting(account = null) {
     const fullName = account
       ? (account.name || "Staff Member")
       : (profileNameElement?.textContent || "Staff Member");
-    const firstName = fullName.trim().split(/\s+/)[0] || fullName;
+    // LBS staff are addressed by their family/last name.
+    // Master Sheet names are expected in the format: Family name Given name.
+    const nameParts = fullName.trim().split(/\s+/).filter(Boolean);
+    const lastName = nameParts.length > 1
+      ? nameParts[nameParts.length - 1]
+      : (nameParts[0] || fullName);
+
     const greetingTitle =
       account?.role === "receptionist"
         ? "Miss"
         : (account?.role === "teacher" || account?.role === "superAdmin")
           ? "Teacher"
           : "";
+
     greetingTextElement.textContent = greetingTitle
-      ? `${greeting}, ${greetingTitle} ${firstName}`
-      : `${greeting}, ${firstName}`;
+      ? `${greeting}, ${greetingTitle} ${lastName}`
+      : `${greeting}, ${lastName}`;
   }
 }
 
