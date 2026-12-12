@@ -34,7 +34,7 @@ import {
 ========================================== */
 
 const firebaseConfig = {
-  apiKey: "YOUR_EXISTING_FIREBASE_API_KEY",
+  apiKey: "AIzaSyCIigaNOEoqXYqGIYIBzg5467XwfDWRxuw",
   authDomain: "lbs-hr-and-payroll.firebaseapp.com",
   projectId: "lbs-hr-and-payroll",
   storageBucket: "lbs-hr-and-payroll.firebasestorage.app",
