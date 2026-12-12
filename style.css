@@ -1,6 +1,7 @@
+
 /* ==========================================
    LBS HR & PAYROLL
-   Visual style aligned with LBS Student Scanner
+   Dashboard and Login Design
 ========================================== */
 
 :root {
@@ -34,7 +35,20 @@ body {
   color: var(--text);
 }
 
-/* PAGE AND MAIN PORTAL */
+button,
+a {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* PAGE AND PORTAL */
 .page-container {
   width: 100%;
   min-height: 100vh;
@@ -71,16 +85,18 @@ body {
   object-fit: contain;
 }
 
-/* LBS GREEN DIVIDER */
+/* GREEN HEADER DIVIDER */
 .header-divider {
   width: 100%;
   height: 8px;
   flex: 0 0 8px;
-  margin: 0;
   background: var(--green);
 }
 
-/* LOGIN CONTENT */
+/* ==========================================
+   LOGIN VIEW
+========================================== */
+
 .login-card {
   width: 100%;
   padding: 27px 34px 24px;
@@ -88,7 +104,6 @@ body {
   text-align: left;
 }
 
-/* PEOPLE AND PAYROLL ICON */
 .hr-payroll-icon {
   width: 72px;
   height: 64px;
@@ -107,7 +122,6 @@ body {
   height: 46px;
 }
 
-/* SYSTEM TITLE */
 .system-heading h1 {
   color: var(--dark-green);
   font-size: 30px;
@@ -122,7 +136,6 @@ body {
   line-height: 1.6;
 }
 
-/* PERSONAL GREETING */
 .welcome-message {
   margin: 21px 0 17px;
 }
@@ -150,7 +163,7 @@ body {
   line-height: 1.65;
 }
 
-/* GOOGLE SIGN-IN BUTTON */
+/* GOOGLE LOGIN BUTTON */
 .google-login-btn {
   width: 100%;
   min-height: 56px;
@@ -166,7 +179,6 @@ body {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  cursor: pointer;
   transition: background 0.2s ease, transform 0.2s ease;
 }
 
@@ -194,7 +206,7 @@ body {
   flex: 0 0 auto;
 }
 
-/* LOGIN STATUS MESSAGE */
+/* LOGIN MESSAGE */
 .login-message {
   min-height: 20px;
   margin-top: 9px;
@@ -229,76 +241,301 @@ body {
   box-shadow: 0 0 0 4px #e1f2e6;
 }
 
-/* STAFF SERVICES DIVIDER */
-.section-divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 21px 0 13px;
+/* ==========================================
+   DASHBOARD
+========================================== */
+
+.dashboard-view {
+  width: 100%;
+  background: var(--white);
 }
 
-.section-divider::before,
-.section-divider::after {
-  content: "";
-  height: 1px;
-  flex: 1;
+/* TOP BAR */
+.dashboard-topbar {
+  min-height: 76px;
+  padding: 14px 28px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.profile-button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--white);
+  color: var(--dark-green);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: background 0.2s ease;
+}
+
+.profile-button:hover {
+  background: var(--light-green);
+}
+
+.profile-icon {
+  font-size: 18px;
+}
+
+.topbar-divider {
+  width: 1px;
+  height: 34px;
   background: var(--border);
 }
 
-.section-divider span {
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 1.5px;
-  white-space: nowrap;
+.dashboard-brand {
+  flex: 1;
+  text-align: right;
 }
 
-/* STAFF SERVICE TILES */
+.dashboard-brand h1 {
+  color: var(--dark-green);
+  font-size: 21px;
+  font-weight: 800;
+}
+
+/* WELCOME AREA */
+.dashboard-welcome {
+  margin: 22px 28px 25px;
+  padding: 21px 23px;
+  border: 1px solid #dcebdd;
+  border-left: 5px solid var(--green);
+  border-radius: 10px;
+  background: var(--light-green);
+}
+
+.welcome-label {
+  margin-bottom: 6px;
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.dashboard-welcome h2 {
+  color: var(--dark-green);
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.staff-role {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: var(--white);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* DASHBOARD SECTIONS */
+.dashboard-section {
+  margin: 0 28px 27px;
+}
+
+.section-heading {
+  margin-bottom: 15px;
+}
+
+.section-heading h2 {
+  color: var(--dark-green);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.section-heading p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* SERVICE GRID */
 .services {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .service-item {
+  position: relative;
   min-width: 0;
-  min-height: 88px;
-  padding: 11px 5px;
+  min-height: 112px;
+  padding: 13px 9px;
   border: 1px solid #e0ece2;
-  border-radius: 10px;
+  border-radius: 11px;
   background: var(--light-green);
   color: var(--green);
+  text-decoration: none;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  gap: 8px;
+  text-align: center;
+  transition: background 0.2s ease, border-color 0.2s ease,
+    transform 0.2s ease;
 }
 
 .service-item:hover {
   background: #dceedd;
   border-color: #c7ddca;
+  transform: translateY(-2px);
+}
+
+.service-item:focus-visible,
+.profile-button:focus-visible,
+.sign-out-button:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 3px;
 }
 
 .service-item svg {
   display: block;
-  width: 29px;
-  height: 29px;
+  width: 31px;
+  height: 31px;
   color: var(--green);
+  flex: 0 0 auto;
 }
 
 .service-item p {
   color: var(--dark-green);
   font-size: 12px;
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.35;
 }
 
-/* FOOTER */
+/* COMING SOON */
+.service-item.coming-soon {
+  font-family: inherit;
+  cursor: not-allowed;
+  opacity: 0.82;
+}
+
+.service-item.coming-soon:hover {
+  transform: none;
+  background: var(--light-green);
+  border-color: #e0ece2;
+}
+
+.coming-soon-label {
+  display: inline-block;
+  padding: 4px 7px;
+  border-radius: 20px;
+  background: #fff4cf;
+  color: #826313;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* ==========================================
+   EMPLOYMENT AND SCHOOL POLICIES
+========================================== */
+
+.policies-section {
+  padding-top: 23px;
+  border-top: 1px solid var(--border);
+}
+
+.policy-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.policy-item {
+  min-width: 0;
+  padding: 13px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #fbfcfb;
+}
+
+.policy-icon {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: var(--light-green);
+  font-size: 19px;
+}
+
+.policy-item > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.policy-item h3 {
+  color: var(--dark-green);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.policy-item p {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.policy-item .coming-soon-label {
+  flex: 0 0 auto;
+}
+
+/* MANAGEMENT AREA */
+#managementSection {
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+}
+
+/* ACCOUNT ACTIONS */
+.dashboard-account-actions {
+  margin: 0 28px 22px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.sign-out-button {
+  padding: 10px 18px;
+  border: 1px solid #d9e5dc;
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 800;
+  transition: background 0.2s ease;
+}
+
+.sign-out-button:hover {
+  background: var(--light-green);
+}
+
+/* ==========================================
+   FOOTER
+========================================== */
+
 .login-footer {
-  margin-top: 19px;
-  padding-top: 14px;
+  margin: 19px 28px 0;
+  padding: 14px 0 20px;
   border-top: 1px solid var(--border);
   text-align: center;
 }
@@ -316,7 +553,8 @@ body {
   font-size: 11px;
 }
 
-/* AUTHENTICATION STATUS AREA USED BY THE EXISTING APP */
+/* AUTHENTICATION STATUS AREA
+   Retained for existing app compatibility */
 #accountStatus {
   margin-top: 17px;
   padding-top: 15px;
@@ -328,7 +566,10 @@ body {
   margin-top: 12px;
 }
 
-/* TABLET AND MOBILE */
+/* ==========================================
+   TABLET AND MOBILE
+========================================== */
+
 @media (max-width: 600px) {
   .page-container {
     padding: 12px 10px 24px;
@@ -387,22 +628,75 @@ body {
     font-size: 14px;
   }
 
+  .dashboard-topbar {
+    min-height: 67px;
+    padding: 12px 16px;
+    gap: 12px;
+  }
+
+  .profile-button {
+    padding: 8px;
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .dashboard-brand h1 {
+    font-size: 17px;
+  }
+
+  .dashboard-welcome {
+    margin: 17px 16px 21px;
+    padding: 17px;
+  }
+
+  .dashboard-welcome h2 {
+    font-size: 21px;
+  }
+
+  .dashboard-section {
+    margin: 0 16px 23px;
+  }
+
+  .section-heading h2 {
+    font-size: 18px;
+  }
+
   .services {
-    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
   }
 
   .service-item {
-    min-height: 78px;
-    padding: 9px 3px;
+    min-height: 103px;
+    padding: 11px 6px;
   }
 
   .service-item svg {
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
   }
 
   .service-item p {
     font-size: 11px;
+  }
+
+  .policy-item {
+    padding: 11px;
+    gap: 9px;
+  }
+
+  .policy-item .coming-soon-label {
+    font-size: 8px;
+    padding: 4px 5px;
+  }
+
+  .dashboard-account-actions {
+    margin: 0 16px 20px;
+  }
+
+  .login-footer {
+    margin-left: 16px;
+    margin-right: 16px;
   }
 }
 
@@ -424,16 +718,54 @@ body {
     font-size: 19px;
   }
 
-  .section-divider {
-    gap: 8px;
+  .dashboard-topbar {
+    padding: 11px 10px;
+    gap: 9px;
   }
 
-  .section-divider span {
-    font-size: 10px;
-    letter-spacing: 1px;
+  .profile-button {
+    font-size: 11px;
+  }
+
+  .dashboard-brand h1 {
+    font-size: 15px;
+  }
+
+  .dashboard-welcome {
+    margin-left: 12px;
+    margin-right: 12px;
+    padding: 14px;
+  }
+
+  .dashboard-section {
+    margin-left: 12px;
+    margin-right: 12px;
   }
 
   .services {
-    gap: 6px;
+    gap: 7px;
+  }
+
+  .service-item {
+    min-height: 96px;
+    padding: 9px 4px;
+  }
+
+  .policy-item {
+    flex-wrap: wrap;
+  }
+
+  .policy-item .coming-soon-label {
+    margin-left: 47px;
+  }
+
+  .dashboard-account-actions {
+    margin-left: 12px;
+    margin-right: 12px;
+  }
+
+  .login-footer {
+    margin-left: 12px;
+    margin-right: 12px;
   }
 }
