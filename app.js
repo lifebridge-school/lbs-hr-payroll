@@ -113,6 +113,12 @@ const signOutButton =
 const profileButton =
   document.getElementById("profileButton");
 
+const profileNameElement =
+  document.getElementById("profileName");
+
+const greetingTextElement =
+  document.getElementById("dashboardGreeting");
+
 const managementSection =
   document.getElementById("managementSection");
 
@@ -325,6 +331,32 @@ async function verifyUserAccess(user) {
    DISPLAY STAFF DASHBOARD
 ========================================== */
 
+function getCambodiaGreeting() {
+
+  const hourText = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Phnom_Penh",
+    hour: "2-digit",
+    hourCycle: "h23"
+  }).format(new Date());
+
+  const hour = Number(hourText);
+
+  if (hour >= 5 && hour < 12) return "Good morning";
+  if (hour >= 12 && hour < 17) return "Good afternoon";
+  return "Good evening";
+
+}
+
+function updateDashboardGreeting() {
+  if (greetingTextElement) {
+    greetingTextElement.textContent = getCambodiaGreeting();
+  }
+}
+
+// Refresh the greeting while the dashboard remains open,
+// using Cambodia local time rather than the device's time zone.
+setInterval(updateDashboardGreeting, 60 * 1000);
+
 function displayDashboard(user, account) {
 
   const displayName =
@@ -336,20 +368,17 @@ function displayDashboard(user, account) {
     roleLabels[account.role] ||
     account.role;
 
-  staffNameElement.textContent = displayName;
-
+  profileNameElement.textContent = displayName;
+  staffNameElement.textContent = `${displayRole} ${displayName}`;
   staffRoleElement.textContent = displayRole;
+  updateDashboardGreeting();
 
-  /* MANAGEMENT AREA
-     Actual management tools will be added later.
-     Do not expose staff records through this section yet. */
-
+  /* Management tools will be added later. */
   managementSection.hidden = true;
 
-  /* PROFILE FEATURE IS NOT BUILT YET */
-
-  profileButton.disabled = true;
-  profileButton.title = "My Profile feature is coming soon.";
+  /* Profile photo upload is intentionally postponed.
+     Keep a simple initials-free profile icon for now. */
+  profileButton.title = "Profile photo feature will be added later.";
 
   showDashboardView();
 
