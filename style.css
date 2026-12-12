@@ -9,11 +9,11 @@
   --dark-green: #105333;
   --light-green: #eaf4ed;
   --yellow: #f4c542;
-  --white: #ffffff;
+  --white: #fbfcf8;
   --text: #29372f;
   --muted: #758078;
   --border: #e1e9e3;
-  --background: #f1f5f9;
+  --background: #eaf0eb;
   --shadow: 0 3px 15px rgba(0, 0, 0, 0.08);
 }
 
@@ -266,7 +266,7 @@ button {
   column-gap: 22px;
   border: 1px solid #dce9df;
   border-radius: 14px;
-  background: linear-gradient(135deg, #f5faf6 0%, #ffffff 100%);
+  background: linear-gradient(135deg, #f4f8f3 0%, #fbfcf8 100%);
   box-shadow: 0 3px 12px rgba(16, 83, 51, 0.06);
 }
 
