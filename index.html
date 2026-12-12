@@ -92,10 +92,10 @@
         <!-- DASHBOARD TOP BAR -->
         <header class="dashboard-topbar">
 
-          <button type="button" id="profileButton" class="profile-button">
+          <div id="profileButton" class="profile-button" aria-label="Staff member name">
             <span class="profile-icon" aria-hidden="true">👤</span>
-            <span>My Profile</span>
-          </button>
+            <span id="profileName">Staff Member</span>
+          </div>
 
           <div class="topbar-divider" aria-hidden="true"></div>
 
@@ -108,7 +108,7 @@
         <!-- STAFF WELCOME -->
         <section class="dashboard-welcome">
           <div>
-            <p class="welcome-label">WELCOME BACK</p>
+            <p class="welcome-label" id="greetingText">Good day</p>
             <h2 id="staffName">Staff Member</h2>
             <p id="staffRole" class="staff-role">Staff</p>
           </div>
@@ -130,16 +130,15 @@
               href="https://docs.google.com/forms/d/e/1FAIpQLScooHv1aH5rued1WrUhkRKEmWAR_CxDCiAg8HKTVMi31zV44w/viewform?usp=sharing&amp;ouid=114541365132065716884"
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Open staff attendance form"
+              aria-label="Open staff check-in and check-out form"
             >
               <svg viewBox="0 0 48 48" aria-hidden="true">
-                <circle cx="24" cy="24" r="17" fill="none"
-                  stroke="currentColor" stroke-width="4"/>
-                <path d="M24 13v12l8 5" fill="none"
-                  stroke="currentColor" stroke-width="4"
-                  stroke-linecap="round"/>
+                <path d="M7 15h8l3-4h12l3 4h8a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V18a3 3 0 0 1 3-3Z"
+                  fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+                <circle cx="24" cy="27" r="8" fill="none" stroke="currentColor" stroke-width="3"/>
+                <circle cx="24" cy="27" r="3" fill="currentColor"/>
               </svg>
-              <p>Attendance</p>
+              <p>Check In / Check Out</p>
             </a>
 
             <!-- ATTENDANCE RECORD -->
@@ -209,57 +208,9 @@
                   fill="none" stroke="currentColor" stroke-width="3"
                   stroke-linecap="round"/>
               </svg>
-              <p>Employment &amp; School Policies</p>
+              <p>Employment &amp; School Policy</p>
               <span class="coming-soon-label">Coming Soon</span>
             </button>
-
-          </div>
-        </section>
-
-        <!-- EMPLOYMENT AND SCHOOL POLICIES DETAILS -->
-        <section class="dashboard-section policies-section">
-          <div class="section-heading">
-            <h2>Employment &amp; School Policies</h2>
-            <p>Important documents and information for school staff.</p>
-          </div>
-
-          <div class="policy-list">
-
-            <div class="policy-item">
-              <span class="policy-icon" aria-hidden="true">📄</span>
-              <div>
-                <h3>Employment Contract</h3>
-                <p>Your individual employment agreement.</p>
-              </div>
-              <span class="coming-soon-label">Coming Soon</span>
-            </div>
-
-            <div class="policy-item">
-              <span class="policy-icon" aria-hidden="true">📘</span>
-              <div>
-                <h3>School Regulations</h3>
-                <p>Rules and expectations for school staff.</p>
-              </div>
-              <span class="coming-soon-label">Coming Soon</span>
-            </div>
-
-            <div class="policy-item">
-              <span class="policy-icon" aria-hidden="true">📚</span>
-              <div>
-                <h3>Staff Handbook</h3>
-                <p>Working conditions, responsibilities, and procedures.</p>
-              </div>
-              <span class="coming-soon-label">Coming Soon</span>
-            </div>
-
-            <div class="policy-item">
-              <span class="policy-icon" aria-hidden="true">📢</span>
-              <div>
-                <h3>Important Notices</h3>
-                <p>Announcements and updates from school management.</p>
-              </div>
-              <span class="coming-soon-label">Coming Soon</span>
-            </div>
 
           </div>
         </section>
