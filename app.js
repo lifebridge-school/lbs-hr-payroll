@@ -113,6 +113,9 @@ const signOutButton =
 const profileButton =
   document.getElementById("profileButton");
 
+const profileMenu =
+  document.getElementById("profileMenu");
+
 const profileNameElement =
   document.getElementById("profileName");
 
@@ -408,13 +411,46 @@ function displayDashboard(user, account) {
   /* Management tools will be added later. */
   managementSection.hidden = true;
 
-  /* Profile photo upload is intentionally postponed.
-     Keep a simple initials-free profile icon for now. */
-  profileButton.title = "Profile photo feature will be added later.";
+  /* Profile photo upload is postponed. The profile icon opens
+     a small menu containing the Sign Out action. */
+  profileButton.title = "Open profile menu";
+  closeProfileMenu();
 
   showDashboardView();
 
 }
+
+/* ==========================================
+   PROFILE MENU
+========================================== */
+
+function openProfileMenu() {
+  if (!profileMenu || !profileButton) return;
+  profileMenu.hidden = false;
+  profileButton.setAttribute("aria-expanded", "true");
+}
+
+function closeProfileMenu() {
+  if (!profileMenu || !profileButton) return;
+  profileMenu.hidden = true;
+  profileButton.setAttribute("aria-expanded", "false");
+}
+
+profileButton?.addEventListener("click", (event) => {
+  event.stopPropagation();
+  if (profileMenu.hidden) openProfileMenu();
+  else closeProfileMenu();
+});
+
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".profile-menu-wrap")) {
+    closeProfileMenu();
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeProfileMenu();
+});
 
 /* ==========================================
    GOOGLE SIGN-IN
@@ -467,6 +503,8 @@ loginButton.addEventListener("click", async () => {
 ========================================== */
 
 signOutButton.addEventListener("click", async () => {
+
+  closeProfileMenu();
 
   try {
 
