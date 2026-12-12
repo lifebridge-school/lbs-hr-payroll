@@ -91,26 +91,34 @@
 
         <!-- DASHBOARD TOP BAR -->
         <header class="dashboard-topbar">
-
-          <div id="profileButton" class="profile-button" aria-label="Staff member name">
-            <span class="profile-icon" aria-hidden="true">👤</span>
-            <span id="profileName">Staff Member</span>
+          <div class="dashboard-identity-bar">
+            <div id="profileButton" class="profile-button" aria-label="Signed-in staff member">
+              <span class="profile-icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" focusable="false">
+                  <circle cx="24" cy="16" r="8" fill="none" stroke="currentColor" stroke-width="3"/>
+                  <path d="M9 41c1-9 6-14 15-14s14 5 15 14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <span class="profile-details">
+                <strong id="profileName">Staff Name</strong>
+                <small id="profileRole">Staff Role</small>
+              </span>
+            </div>
+            <div class="dashboard-brand">
+              <h1>LBS HR &amp; Payroll</h1>
+              <div class="brand-account-row">
+                <p id="signedInEmail">staff@example.com</p>
+                <button type="button" id="signOutBtn" class="sign-out-button sign-out-topbar">Sign Out</button>
+              </div>
+            </div>
           </div>
-
-          <div class="topbar-divider" aria-hidden="true"></div>
-
-          <div class="dashboard-brand">
-            <h1>LBS HR &amp; Payroll</h1>
-          </div>
-
         </header>
 
         <!-- STAFF WELCOME -->
         <section class="dashboard-welcome">
           <div>
-            <p class="welcome-label" id="dashboardGreeting">Good day</p>
-            <h2 id="staffName">Staff Member</h2>
-            <p id="staffRole" class="staff-role">Staff</p>
+            <p class="welcome-label">WELCOME TO LBS</p>
+            <h2 id="dashboardGreeting">Good morning, Teacher Staff Member</h2>
           </div>
         </section>
 
@@ -225,13 +233,6 @@
           </div>
           <div id="managementServices" class="services"></div>
         </section>
-
-        <!-- ACCOUNT ACTIONS -->
-        <div class="dashboard-account-actions">
-          <button type="button" id="signOutBtn" class="sign-out-button">
-            Sign Out
-          </button>
-        </div>
 
         <footer class="login-footer">
           <p>Life Bridge International Language School</p>
