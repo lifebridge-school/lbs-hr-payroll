@@ -105,8 +105,8 @@
                 <small id="profileRole">Staff Role</small>
               </span>
               </button>
-              <div id="profileMenu" class="profile-menu" hidden>
-                <button type="button" id="signOutBtn" class="profile-menu-signout">Sign Out</button>
+              <div id="profileMenu" class="profile-menu" role="menu" hidden>
+                <button type="button" id="signOutBtn" class="profile-menu-signout" role="menuitem">Sign Out</button>
               </div>
             </div>
             <div class="dashboard-brand">
@@ -205,11 +205,10 @@
             <button type="button" class="service-item coming-soon"
               data-service="leave" disabled>
               <svg viewBox="0 0 48 48" aria-hidden="true">
-                <rect x="7" y="10" width="34" height="31" rx="4"
-                  fill="none" stroke="currentColor" stroke-width="3"/>
-                <path d="M7 19h34M16 6v9m16-9v9" fill="none"
-                  stroke="currentColor" stroke-width="3"
-                  stroke-linecap="round"/>
+                <path d="M10 5h19l9 9v29H10z" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/>
+                <path d="M29 5v10h9M16 22h13M16 28h9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="32" cy="33" r="9" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="2.4"/>
+                <path d="m28 33 2.5 2.5 5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
               <p>Request Leave</p>
               <span class="coming-soon-label">Coming Soon</span>
@@ -219,12 +218,11 @@
             <button type="button" class="service-item coming-soon"
               data-service="policies" disabled>
               <svg viewBox="0 0 48 48" aria-hidden="true">
-                <path d="M5 10.5c7-2.5 13-1.5 19 3v29c-6-4.5-12-5.5-19-3z" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/>
-                <path d="M43 10.5c-7-2.5-13-1.5-19 3v29c6-4.5 12-5.5 19-3z" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/>
-                <path d="m24 3 7 3v6c0 5-3 8-7 10-4-2-7-5-7-10V6z" fill="currentColor" opacity=".16" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
-                <path d="m21 11 2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M24 7v32M12 13h24M24 7l-3-3m3 3 3-3" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="m12 13-7 14h14l-7-14Zm24 0-7 14h14l-7-14Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+                <path d="M16 41h16M19 37h10" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
               </svg>
-              <p>Employment &amp; School Policy</p>
+              <p>Employment &amp; School<br>Policy</p>
               <span class="coming-soon-label">Coming Soon</span>
             </button>
 
