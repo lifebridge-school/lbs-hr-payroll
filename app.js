@@ -427,29 +427,43 @@ function displayDashboard(user, account) {
 function openProfileMenu() {
   if (!profileMenu || !profileButton) return;
   profileMenu.hidden = false;
+  profileMenu.style.display = "block";
   profileButton.setAttribute("aria-expanded", "true");
 }
 
 function closeProfileMenu() {
   if (!profileMenu || !profileButton) return;
   profileMenu.hidden = true;
+  profileMenu.style.display = "none";
   profileButton.setAttribute("aria-expanded", "false");
 }
 
+// Explicitly start closed so the menu behaves consistently on desktop and mobile.
+closeProfileMenu();
+
 profileButton?.addEventListener("click", (event) => {
+  event.preventDefault();
   event.stopPropagation();
-  if (profileMenu.hidden) openProfileMenu();
-  else closeProfileMenu();
+  const isOpen = profileButton.getAttribute("aria-expanded") === "true";
+  if (isOpen) closeProfileMenu();
+  else openProfileMenu();
+});
+
+profileMenu?.addEventListener("click", (event) => {
+  event.stopPropagation();
 });
 
 document.addEventListener("click", (event) => {
-  if (!event.target.closest(".profile-menu-wrap")) {
+  if (!(event.target instanceof Element) || !event.target.closest(".profile-menu-wrap")) {
     closeProfileMenu();
   }
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") closeProfileMenu();
+  if (event.key === "Escape") {
+    closeProfileMenu();
+    profileButton?.focus();
+  }
 });
 
 /* ==========================================
