@@ -1,7 +1,7 @@
 
 /* ==========================================
    LBS HR & PAYROLL
-   Firebase Authentication & Staff Access
+   Firebase Authentication & Staff Dashboard
 ========================================== */
 
 import { initializeApp } from
@@ -89,14 +89,32 @@ function isApprovedReceptionist(staffId, email) {
    PAGE ELEMENTS
 ========================================== */
 
+const loginView =
+  document.getElementById("loginView");
+
+const dashboardView =
+  document.getElementById("dashboardView");
+
 const loginButton =
   document.getElementById("googleLoginBtn");
 
 const loginMessage =
   document.getElementById("loginMessage");
 
-const loginCard =
-  document.querySelector(".login-card");
+const staffNameElement =
+  document.getElementById("staffName");
+
+const staffRoleElement =
+  document.getElementById("staffRole");
+
+const signOutButton =
+  document.getElementById("signOutBtn");
+
+const profileButton =
+  document.getElementById("profileButton");
+
+const managementSection =
+  document.getElementById("managementSection");
 
 /* ==========================================
    MESSAGE HELPER
@@ -113,11 +131,33 @@ function showMessage(message, type = "normal") {
 }
 
 /* ==========================================
+   VIEW MANAGEMENT
+========================================== */
+
+function showLoginView() {
+
+  loginView.hidden = false;
+  dashboardView.hidden = true;
+
+  loginButton.style.display = "flex";
+  loginButton.disabled = false;
+
+}
+
+function showDashboardView() {
+
+  loginView.hidden = true;
+  dashboardView.hidden = false;
+
+}
+
+/* ==========================================
    SIGN OUT HELPER
 ========================================== */
 
 async function denyAccess(message) {
 
+  showLoginView();
   showMessage(message, "error");
 
   try {
@@ -282,85 +322,37 @@ async function verifyUserAccess(user) {
 }
 
 /* ==========================================
-   ACCOUNT STATUS DISPLAY
+   DISPLAY STAFF DASHBOARD
 ========================================== */
 
-function displayAccount(user, account) {
+function displayDashboard(user, account) {
 
-  const oldStatus =
-    document.getElementById("accountStatus");
+  const displayName =
+    account.name ||
+    user.displayName ||
+    user.email;
 
-  if (oldStatus) {
-    oldStatus.remove();
-  }
+  const displayRole =
+    roleLabels[account.role] ||
+    account.role;
 
-  loginButton.style.display = "none";
+  staffNameElement.textContent = displayName;
 
-  const status = document.createElement("div");
-  status.id = "accountStatus";
-  status.style.marginTop = "18px";
+  staffRoleElement.textContent = displayRole;
 
-  const accountText = document.createElement("p");
+  /* MANAGEMENT AREA
+     Actual management tools will be added later.
+     Do not expose staff records through this section yet. */
 
-  accountText.textContent =
-    "Signed in as: " + user.email;
+  managementSection.hidden = true;
 
-  accountText.style.fontSize = "13px";
-  accountText.style.marginBottom = "10px";
+  /* PROFILE FEATURE IS NOT BUILT YET */
 
-  const roleText = document.createElement("p");
+  profileButton.disabled = true;
+  profileButton.title = "My Profile feature is coming soon.";
 
-  roleText.textContent =
-    "Account role: " +
-    (roleLabels[account.role] || account.role);
+  showDashboardView();
 
-  roleText.style.fontSize = "13px";
-  roleText.style.marginBottom = "10px";
-  roleText.style.fontWeight = "bold";
-  roleText.style.color = "#176b42";
-
-  const successText = document.createElement("p");
-
-  successText.textContent =
-    "Your LBS account has been verified successfully.";
-
-  successText.style.fontSize = "13px";
-  successText.style.lineHeight = "1.6";
-  successText.style.marginBottom = "14px";
-  successText.style.color = "#176b42";
-
-  const logoutButton = document.createElement("button");
-
-  logoutButton.textContent = "Sign out";
-  logoutButton.className = "google-login-btn";
-
-  logoutButton.addEventListener("click", async () => {
-
-    try {
-      await signOut(auth);
-
-      showMessage(
-        "You have signed out successfully.",
-        "success"
-      );
-
-    } catch (error) {
-
-      showMessage(
-        "Unable to sign out: " + error.message,
-        "error"
-      );
-
-    }
-
-  });
-
-  status.appendChild(accountText);
-  status.appendChild(roleText);
-  status.appendChild(successText);
-  status.appendChild(logoutButton);
-
-  loginCard.appendChild(status);
 }
 
 /* ==========================================
@@ -410,6 +402,34 @@ loginButton.addEventListener("click", async () => {
 });
 
 /* ==========================================
+   SIGN OUT BUTTON
+========================================== */
+
+signOutButton.addEventListener("click", async () => {
+
+  try {
+
+    signOutButton.disabled = true;
+
+    await signOut(auth);
+
+  } catch (error) {
+
+    console.error("Sign-out error:", error);
+
+    alert(
+      "Unable to sign out. Please try again."
+    );
+
+  } finally {
+
+    signOutButton.disabled = false;
+
+  }
+
+});
+
+/* ==========================================
    AUTHENTICATION STATE
 ========================================== */
 
@@ -417,17 +437,11 @@ let checkingUser = false;
 
 onAuthStateChanged(auth, async (user) => {
 
-  const existingStatus =
-    document.getElementById("accountStatus");
-
-  if (existingStatus) {
-    existingStatus.remove();
-  }
-
   if (!user) {
 
-    loginButton.style.display = "flex";
     checkingUser = false;
+
+    showLoginView();
 
     return;
   }
@@ -446,12 +460,7 @@ onAuthStateChanged(auth, async (user) => {
 
     const account = await verifyUserAccess(user);
 
-    displayAccount(user, account);
-
-    showMessage(
-      "Access verified successfully.",
-      "success"
-    );
+    displayDashboard(user, account);
 
     console.log("Verified account:", {
       uid: user.uid,
