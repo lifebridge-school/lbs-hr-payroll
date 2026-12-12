@@ -222,17 +222,13 @@ async function verifyUserAccess(user) {
         );
       }
 
-      if (account.role === "receptionist") {
-
-        if (
-          account.employeeType !== "receptionist" ||
-          !isApprovedReceptionist(staff.staffId, email)
-        ) {
-          throw new Error(
-            "Your Receptionist account is not authorized. Please contact an LBS administrator."
-          );
-        }
-
+      if (
+        account.role === "receptionist" &&
+        !isApprovedReceptionist(staff.staffId, email)
+      ) {
+        throw new Error(
+          "Your Receptionist account is not authorized. Please contact an LBS administrator."
+        );
       }
 
       return {
@@ -258,16 +254,12 @@ async function verifyUserAccess(user) {
     );
   }
 
-  /* DETERMINE STAFF TYPE */
+  /* DETERMINE ROLE */
 
-  const receptionist =
-    isApprovedReceptionist(staff.staffId, email);
-
-  const role = receptionist
-    ? "receptionist"
-    : "teacher";
-
-  const employeeType = receptionist
+  const role = isApprovedReceptionist(
+    staff.staffId,
+    email
+  )
     ? "receptionist"
     : "teacher";
 
@@ -276,7 +268,6 @@ async function verifyUserAccess(user) {
   const newAccount = {
     email: user.email,
     role: role,
-    employeeType: employeeType,
     active: true,
     staffId: staff.staffId,
     createdAt: serverTimestamp()
@@ -465,8 +456,7 @@ onAuthStateChanged(auth, async (user) => {
     console.log("Verified account:", {
       uid: user.uid,
       email: user.email,
-      role: account.role,
-      employeeType: account.employeeType || null
+      role: account.role
     });
 
   } catch (error) {
