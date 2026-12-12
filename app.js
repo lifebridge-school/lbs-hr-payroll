@@ -70,6 +70,22 @@ const roleLabels = {
 };
 
 /* ==========================================
+   APPROVED RECEPTIONISTS
+========================================== */
+
+const approvedReceptionists = {
+  "LBST096": "nuth7658@gmail.com",
+  "LBST049": "phanbopha5@gmail.com",
+  "LBST077": "chiva8890@gmail.com",
+  "LBST080": "sreyjaneyong@gmail.com"
+};
+
+function isApprovedReceptionist(staffId, email) {
+  return approvedReceptionists[staffId] ===
+    email.toLowerCase();
+}
+
+/* ==========================================
    PAGE ELEMENTS
 ========================================== */
 
@@ -157,6 +173,8 @@ async function verifyUserAccess(user) {
     );
   }
 
+  const email = user.email.toLowerCase();
+
   const userRef = doc(db, "users", user.uid);
 
   const userSnapshot = await getDoc(userRef);
@@ -168,7 +186,7 @@ async function verifyUserAccess(user) {
     const account = userSnapshot.data();
 
     if (
-      account.email !== user.email ||
+      account.email?.toLowerCase() !== email ||
       account.active !== true
     ) {
       throw new Error(
@@ -193,15 +211,28 @@ async function verifyUserAccess(user) {
       account.role === "receptionist"
     ) {
 
-      const staff = await findActiveStaff(user.email);
+      const staff = await findActiveStaff(email);
 
       if (
         !staff ||
         staff.staffId !== account.staffId
       ) {
         throw new Error(
-          "Your staff status is not Active. Access has been denied. Please contact an LBS administrator."
+          "Your staff status is not Active. Please contact an LBS administrator."
         );
+      }
+
+      if (account.role === "receptionist") {
+
+        if (
+          account.employeeType !== "receptionist" ||
+          !isApprovedReceptionist(staff.staffId, email)
+        ) {
+          throw new Error(
+            "Your Receptionist account is not authorized. Please contact an LBS administrator."
+          );
+        }
+
       }
 
       return {
@@ -216,10 +247,10 @@ async function verifyUserAccess(user) {
   }
 
   /* ==========================================
-     NEW TEACHER REGISTRATION
+     NEW STAFF REGISTRATION
   ========================================== */
 
-  const staff = await findActiveStaff(user.email);
+  const staff = await findActiveStaff(email);
 
   if (!staff) {
     throw new Error(
@@ -227,9 +258,25 @@ async function verifyUserAccess(user) {
     );
   }
 
+  /* DETERMINE STAFF TYPE */
+
+  const receptionist =
+    isApprovedReceptionist(staff.staffId, email);
+
+  const role = receptionist
+    ? "receptionist"
+    : "teacher";
+
+  const employeeType = receptionist
+    ? "receptionist"
+    : "teacher";
+
+  /* CREATE ACCOUNT */
+
   const newAccount = {
     email: user.email,
-    role: "teacher",
+    role: role,
+    employeeType: employeeType,
     active: true,
     staffId: staff.staffId,
     createdAt: serverTimestamp()
@@ -323,7 +370,6 @@ function displayAccount(user, account) {
   status.appendChild(logoutButton);
 
   loginCard.appendChild(status);
-
 }
 
 /* ==========================================
@@ -420,7 +466,7 @@ onAuthStateChanged(auth, async (user) => {
       uid: user.uid,
       email: user.email,
       role: account.role,
-      roleLabel: roleLabels[account.role]
+      employeeType: account.employeeType || null
     });
 
   } catch (error) {
