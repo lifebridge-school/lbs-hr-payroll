@@ -58,6 +58,18 @@ provider.setCustomParameters({
 });
 
 /* ==========================================
+   ROLE LABELS
+========================================== */
+
+const roleLabels = {
+  superAdmin: "Super Admin",
+  brandManager: "Brand Manager",
+  admin: "Brand Manager",
+  teacher: "Teacher",
+  receptionist: "Receptionist"
+};
+
+/* ==========================================
    PAGE ELEMENTS
 ========================================== */
 
@@ -164,14 +176,22 @@ async function verifyUserAccess(user) {
       );
     }
 
+    /* SUPER ADMIN AND BRAND MANAGER */
+
     if (
-      account.role === "admin" ||
-      account.role === "superAdmin"
+      account.role === "superAdmin" ||
+      account.role === "brandManager" ||
+      account.role === "admin"
     ) {
       return account;
     }
 
-    if (account.role === "teacher") {
+    /* TEACHER AND RECEPTIONIST */
+
+    if (
+      account.role === "teacher" ||
+      account.role === "receptionist"
+    ) {
 
       const staff = await findActiveStaff(user.email);
 
@@ -195,7 +215,9 @@ async function verifyUserAccess(user) {
     );
   }
 
-  /* NEW TEACHER REGISTRATION */
+  /* ==========================================
+     NEW TEACHER REGISTRATION
+  ========================================== */
 
   const staff = await findActiveStaff(user.email);
 
@@ -251,7 +273,8 @@ function displayAccount(user, account) {
   const roleText = document.createElement("p");
 
   roleText.textContent =
-    "Account role: " + account.role;
+    "Account role: " +
+    (roleLabels[account.role] || account.role);
 
   roleText.style.fontSize = "13px";
   roleText.style.marginBottom = "10px";
@@ -396,7 +419,8 @@ onAuthStateChanged(auth, async (user) => {
     console.log("Verified account:", {
       uid: user.uid,
       email: user.email,
-      role: account.role
+      role: account.role,
+      roleLabel: roleLabels[account.role]
     });
 
   } catch (error) {
