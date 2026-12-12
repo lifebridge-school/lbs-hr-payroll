@@ -1,7 +1,7 @@
 
 /* ==========================================
    LBS HR & PAYROLL
-   Firebase Google Authentication
+   Firebase Authentication & Staff Access
 ========================================== */
 
 import { initializeApp } from
@@ -16,13 +16,25 @@ import {
 } from
   "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
 
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  collection,
+  query,
+  where,
+  getDocs,
+  setDoc,
+  serverTimestamp
+} from
+  "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+
 /* ==========================================
    FIREBASE CONFIGURATION
-   Use the exact values from Firebase Console
 ========================================== */
 
 const firebaseConfig = {
-  apiKey: "AIzaSyCIigaNOEoqXYqGIYIBzg5467XwfDWRxuw",
+  apiKey: "YOUR_EXISTING_FIREBASE_API_KEY",
   authDomain: "lbs-hr-and-payroll.firebaseapp.com",
   projectId: "lbs-hr-and-payroll",
   storageBucket: "lbs-hr-and-payroll.firebasestorage.app",
@@ -37,6 +49,8 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const db = getFirestore(app);
+
 const provider = new GoogleAuthProvider();
 
 provider.setCustomParameters({
@@ -61,6 +75,7 @@ const loginCard =
 ========================================== */
 
 function showMessage(message, type = "normal") {
+
   loginMessage.textContent = message;
 
   loginMessage.style.color =
@@ -70,70 +85,158 @@ function showMessage(message, type = "normal") {
 }
 
 /* ==========================================
-   GOOGLE SIGN-IN
+   SIGN OUT HELPER
 ========================================== */
 
-loginButton.addEventListener("click", async () => {
+async function denyAccess(message) {
+
+  showMessage(message, "error");
 
   try {
-    loginButton.disabled = true;
-
-    showMessage("Connecting to Google...");
-
-    const result = await signInWithPopup(
-      auth,
-      provider
-    );
-
-    const user = result.user;
-
-    showMessage(
-      "Google sign-in successful. Checking staff access...",
-      "success"
-    );
-
-    console.log("Signed-in user:", user.uid);
-
+    await signOut(auth);
   } catch (error) {
+    console.error("Sign-out error:", error);
+  }
 
-    console.error("Google sign-in error:", error);
+}
 
-    if (error.code === "auth/popup-closed-by-user") {
-      showMessage("Sign-in window was closed.");
-    } else if (error.code === "auth/unauthorized-domain") {
-      showMessage(
-        "This website domain is not authorized in Firebase.",
-        "error"
-      );
-    } else {
-      showMessage(
-        "Unable to sign in: " + error.message,
-        "error"
+/* ==========================================
+   FIND ACTIVE STAFF
+========================================== */
+
+async function findActiveStaff(email) {
+
+  const staffQuery = query(
+    collection(db, "staff"),
+    where("email", "==", email),
+    where("status", "==", "Active"),
+    where("active", "==", true)
+  );
+
+  const result = await getDocs(staffQuery);
+
+  if (result.empty) {
+    return null;
+  }
+
+  // More than one matching staff record is not allowed.
+  if (result.size !== 1) {
+    throw new Error(
+      "Multiple staff records use this email address."
+    );
+  }
+
+  const staffDoc = result.docs[0];
+
+  return {
+    staffId: staffDoc.id,
+    ...staffDoc.data()
+  };
+}
+
+/* ==========================================
+   VERIFY ACCOUNT AND STAFF ACCESS
+========================================== */
+
+async function verifyUserAccess(user) {
+
+  if (!user.email || !user.emailVerified) {
+    throw new Error(
+      "Please use a verified Google email address."
+    );
+  }
+
+  const userRef = doc(db, "users", user.uid);
+
+  const userSnapshot = await getDoc(userRef);
+
+  /* ----------------------------------------
+     EXISTING ACCOUNT
+  ---------------------------------------- */
+
+  if (userSnapshot.exists()) {
+
+    const account = userSnapshot.data();
+
+    if (
+      account.email !== user.email ||
+      account.active !== true
+    ) {
+      throw new Error(
+        "Your account is inactive or unauthorized. Please contact an LBS administrator."
       );
     }
 
-  } finally {
-    loginButton.disabled = false;
+    if (
+      account.role === "admin" ||
+      account.role === "superAdmin"
+    ) {
+      return account;
+    }
+
+    if (account.role === "teacher") {
+
+      const staff = await findActiveStaff(user.email);
+
+      if (
+        !staff ||
+        staff.staffId !== account.staffId
+      ) {
+        throw new Error(
+          "Your staff status is not Active. Access has been denied. Please contact an LBS administrator."
+        );
+      }
+
+      return {
+        ...account,
+        name: staff.name
+      };
+    }
+
+    throw new Error(
+      "Your account does not have an authorized LBS role."
+    );
   }
 
-});
+  /* ----------------------------------------
+     NEW TEACHER REGISTRATION
+  ---------------------------------------- */
+
+  const staff = await findActiveStaff(user.email);
+
+  if (!staff) {
+    throw new Error(
+      "Your email was not found in the active LBS staff directory. Please contact an administrator."
+    );
+  }
+
+  const newAccount = {
+    email: user.email,
+    role: "teacher",
+    active: true,
+    staffId: staff.staffId,
+    createdAt: serverTimestamp()
+  };
+
+  await setDoc(userRef, newAccount);
+
+  return {
+    ...newAccount,
+    name: staff.name
+  };
+}
 
 /* ==========================================
-   AUTHENTICATION STATE
+   ACCOUNT STATUS DISPLAY
 ========================================== */
 
-onAuthStateChanged(auth, (user) => {
+function displayAccount(user, account) {
 
-  let existingStatus =
+  const oldStatus =
     document.getElementById("accountStatus");
 
-  if (existingStatus) {
-    existingStatus.remove();
-  }
-
-  if (!user) {
-    loginButton.style.display = "flex";
-    return;
+  if (oldStatus) {
+    oldStatus.remove();
   }
 
   loginButton.style.display = "none";
@@ -143,38 +246,172 @@ onAuthStateChanged(auth, (user) => {
   status.style.marginTop = "18px";
 
   const accountText = document.createElement("p");
+
   accountText.textContent =
-    "Signed in as: " + (user.email || "Google account");
+    "Signed in as: " + user.email;
 
   accountText.style.fontSize = "13px";
-  accountText.style.marginBottom = "12px";
+  accountText.style.marginBottom = "10px";
 
-  const pendingText = document.createElement("p");
-  pendingText.textContent =
-    "Your Google identity is verified. Staff access must still be approved by an LBS administrator.";
+  const roleText = document.createElement("p");
 
-  pendingText.style.fontSize = "13px";
-  pendingText.style.lineHeight = "1.6";
-  pendingText.style.color = "#176b42";
-  pendingText.style.marginBottom = "14px";
+  roleText.textContent =
+    "Account role: " + account.role;
+
+  roleText.style.fontSize = "13px";
+  roleText.style.marginBottom = "10px";
+  roleText.style.fontWeight = "bold";
+  roleText.style.color = "#176b42";
+
+  const successText = document.createElement("p");
+
+  successText.textContent =
+    "Your LBS account has been verified successfully.";
+
+  successText.style.fontSize = "13px";
+  successText.style.lineHeight = "1.6";
+  successText.style.marginBottom = "14px";
+  successText.style.color = "#176b42";
 
   const logoutButton = document.createElement("button");
+
   logoutButton.textContent = "Sign out";
   logoutButton.className = "google-login-btn";
 
   logoutButton.addEventListener("click", async () => {
+
     try {
       await signOut(auth);
-      showMessage("You have signed out successfully.", "success");
+      showMessage(
+        "You have signed out successfully.",
+        "success"
+      );
     } catch (error) {
-      showMessage("Unable to sign out: " + error.message, "error");
+      showMessage(
+        "Unable to sign out: " + error.message,
+        "error"
+      );
     }
+
   });
 
   status.appendChild(accountText);
-  status.appendChild(pendingText);
+  status.appendChild(roleText);
+  status.appendChild(successText);
   status.appendChild(logoutButton);
 
   loginCard.appendChild(status);
+
+}
+
+/* ==========================================
+   GOOGLE SIGN-IN
+========================================== */
+
+loginButton.addEventListener("click", async () => {
+
+  try {
+
+    loginButton.disabled = true;
+
+    showMessage("Connecting to Google...");
+
+    await signInWithPopup(auth, provider);
+
+  } catch (error) {
+
+    console.error("Google sign-in error:", error);
+
+    if (error.code === "auth/popup-closed-by-user") {
+      showMessage("Sign-in window was closed.");
+
+    } else if (error.code === "auth/unauthorized-domain") {
+      showMessage(
+        "This website domain is not authorized in Firebase.",
+        "error"
+      );
+
+    } else {
+      showMessage(
+        "Unable to sign in: " + error.message,
+        "error"
+      );
+    }
+
+  } finally {
+
+    loginButton.disabled = false;
+
+  }
+
+});
+
+/* ==========================================
+   AUTHENTICATION STATE
+========================================== */
+
+let checkingUser = false;
+
+onAuthStateChanged(auth, async (user) => {
+
+  const existingStatus =
+    document.getElementById("accountStatus");
+
+  if (existingStatus) {
+    existingStatus.remove();
+  }
+
+  if (!user) {
+
+    loginButton.style.display = "flex";
+    checkingUser = false;
+
+    return;
+  }
+
+  if (checkingUser) return;
+
+  checkingUser = true;
+
+  loginButton.style.display = "none";
+
+  showMessage(
+    "Checking your LBS staff account..."
+  );
+
+  try {
+
+    const account = await verifyUserAccess(user);
+
+    displayAccount(user, account);
+
+    showMessage(
+      "Access verified successfully.",
+      "success"
+    );
+
+    console.log("Verified account:", {
+      uid: user.uid,
+      email: user.email,
+      role: account.role
+    });
+
+  } catch (error) {
+
+    console.error("Access verification error:", error);
+
+    const message =
+      error.code === "permission-denied"
+        ? "Your account could not be verified. Please check with an LBS administrator."
+        : error.message ||
+          "Unable to verify your LBS account.";
+
+    await denyAccess(message);
+
+  } finally {
+
+    checkingUser = false;
+
+  }
 
 });
