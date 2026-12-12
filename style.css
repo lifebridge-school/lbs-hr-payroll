@@ -272,15 +272,19 @@ button {
   font-size: 13px;
   font-weight: 800;
   white-space: nowrap;
-  transition: background 0.2s ease;
-}
-
-.profile-button:hover {
-  background: var(--light-green);
+  cursor: default;
+  max-width: 48%;
 }
 
 .profile-icon {
   font-size: 18px;
+  flex: 0 0 auto;
+}
+
+#profileName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .topbar-divider {
@@ -638,6 +642,7 @@ button {
     padding: 8px;
     gap: 6px;
     font-size: 12px;
+    max-width: 55%;
   }
 
   .dashboard-brand h1 {
@@ -725,6 +730,7 @@ button {
 
   .profile-button {
     font-size: 11px;
+    max-width: 58%;
   }
 
   .dashboard-brand h1 {
