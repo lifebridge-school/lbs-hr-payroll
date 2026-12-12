@@ -282,6 +282,56 @@ button {
   color: var(--dark-green);
 }
 
+.profile-menu-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.profile-button {
+  cursor: pointer;
+  border-radius: 10px;
+}
+
+.profile-button:hover,
+.profile-button[aria-expanded="true"] {
+  background: #edf6ef;
+}
+
+.profile-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 9px);
+  left: 0;
+  min-width: 145px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--white);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.13);
+}
+
+.profile-menu-signout {
+  width: 100%;
+  padding: 10px 13px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #a52d2d;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+
+.profile-menu-signout:hover {
+  background: #fff1f1;
+}
+
+.profile-menu-signout:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+}
+
 .profile-details {
   display: flex;
   flex-direction: column;
