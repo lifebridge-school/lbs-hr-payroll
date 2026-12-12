@@ -119,7 +119,6 @@ async function findActiveStaff(email) {
     return null;
   }
 
-  // More than one matching staff record is not allowed.
   if (result.size !== 1) {
     throw new Error(
       "Multiple staff records use this email address."
@@ -150,9 +149,7 @@ async function verifyUserAccess(user) {
 
   const userSnapshot = await getDoc(userRef);
 
-  /* ----------------------------------------
-     EXISTING ACCOUNT
-  ---------------------------------------- */
+  /* EXISTING ACCOUNT */
 
   if (userSnapshot.exists()) {
 
@@ -198,9 +195,7 @@ async function verifyUserAccess(user) {
     );
   }
 
-  /* ----------------------------------------
-     NEW TEACHER REGISTRATION
-  ---------------------------------------- */
+  /* NEW TEACHER REGISTRATION */
 
   const staff = await findActiveStaff(user.email);
 
@@ -282,15 +277,19 @@ function displayAccount(user, account) {
 
     try {
       await signOut(auth);
+
       showMessage(
         "You have signed out successfully.",
         "success"
       );
+
     } catch (error) {
+
       showMessage(
         "Unable to sign out: " + error.message,
         "error"
       );
+
     }
 
   });
@@ -323,19 +322,23 @@ loginButton.addEventListener("click", async () => {
     console.error("Google sign-in error:", error);
 
     if (error.code === "auth/popup-closed-by-user") {
+
       showMessage("Sign-in window was closed.");
 
     } else if (error.code === "auth/unauthorized-domain") {
+
       showMessage(
         "This website domain is not authorized in Firebase.",
         "error"
       );
 
     } else {
+
       showMessage(
         "Unable to sign in: " + error.message,
         "error"
       );
+
     }
 
   } finally {
