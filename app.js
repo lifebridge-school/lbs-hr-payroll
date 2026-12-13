@@ -607,3 +607,149 @@ onAuthStateChanged(auth, async (user) => {
   }
 
 });
+
+/* ==========================================
+   LBS WEBSITE ATTENDANCE SCANNER
+   Additive integration: leaves the existing
+   sign-in, dashboard, and other services intact.
+========================================== */
+
+// After deploying AttendanceWebApp.gs as a Web App,
+// paste its URL ending in /exec between the quotes below.
+const LBS_ATTENDANCE_WEB_APP_URL =
+  "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
+
+let attendanceModal = null;
+let attendanceFrame = null;
+let attendanceFrameReady = false;
+let attendanceOpening = false;
+
+function closeAttendanceScanner() {
+  if (!attendanceModal) return;
+  attendanceModal.remove();
+  attendanceModal = null;
+  attendanceFrame = null;
+  attendanceFrameReady = false;
+  attendanceOpening = false;
+  document.body.style.overflow = "";
+}
+
+function showAttendanceScanner() {
+  if (attendanceOpening || attendanceModal) return;
+  attendanceOpening = true;
+
+  if (!auth.currentUser) {
+    attendanceOpening = false;
+    alert("Please sign in to your LBSHR account first.");
+    return;
+  }
+
+  if (!LBS_ATTENDANCE_WEB_APP_URL ||
+      LBS_ATTENDANCE_WEB_APP_URL.includes("PASTE_YOUR_APPS_SCRIPT")) {
+    attendanceOpening = false;
+    alert("The attendance scanner is not connected yet. The Apps Script Web App URL must be added first.");
+    return;
+  }
+
+  const overlay = document.createElement("div");
+  overlay.id = "lbsAttendanceModal";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", "LBS Staff Attendance Scanner");
+  overlay.style.cssText = [
+    "position:fixed", "inset:0", "z-index:99999", "background:rgba(15,25,20,.72)",
+    "display:flex", "align-items:center", "justify-content:center", "padding:12px",
+    "box-sizing:border-box"
+  ].join(";");
+
+  const panel = document.createElement("div");
+  panel.style.cssText = [
+    "position:relative", "width:min(100%,560px)", "height:min(92vh,850px)",
+    "background:#fff", "border-radius:16px", "overflow:hidden",
+    "box-shadow:0 18px 60px rgba(0,0,0,.28)", "display:flex", "flex-direction:column"
+  ].join(";");
+
+  const topbar = document.createElement("div");
+  topbar.style.cssText = "height:52px;flex:0 0 52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#176b42;color:#fff;font:600 15px Arial,sans-serif;box-sizing:border-box";
+
+  const heading = document.createElement("span");
+  heading.textContent = "LBS Staff Attendance";
+
+  const closeButton = document.createElement("button");
+  closeButton.type = "button";
+  closeButton.textContent = "Close ✕";
+  closeButton.setAttribute("aria-label", "Close attendance scanner");
+  closeButton.style.cssText = "border:0;border-radius:7px;padding:8px 11px;background:rgba(255,255,255,.16);color:#fff;font:600 13px Arial,sans-serif;cursor:pointer";
+  closeButton.addEventListener("click", closeAttendanceScanner);
+
+  topbar.append(heading, closeButton);
+
+  const frame = document.createElement("iframe");
+  frame.title = "LBS attendance QR scanner";
+  frame.src = LBS_ATTENDANCE_WEB_APP_URL;
+  frame.allow = "camera; clipboard-read; clipboard-write";
+  frame.setAttribute("allowfullscreen", "");
+  frame.style.cssText = "width:100%;height:100%;border:0;flex:1;background:#fff";
+
+  panel.append(topbar, frame);
+  overlay.append(panel);
+  overlay.addEventListener("click", event => {
+    if (event.target === overlay) closeAttendanceScanner();
+  });
+  document.addEventListener("keydown", handleAttendanceEscape);
+  attendanceModal = overlay;
+  attendanceFrame = frame;
+  attendanceFrameReady = false;
+  document.body.append(overlay);
+  document.body.style.overflow = "hidden";
+  attendanceOpening = false;
+}
+
+function handleAttendanceEscape(event) {
+  if (event.key === "Escape" && attendanceModal) {
+    closeAttendanceScanner();
+    document.removeEventListener("keydown", handleAttendanceEscape);
+  }
+}
+
+// The embedded Apps Script page requests authentication only after it loads.
+window.addEventListener("message", async event => {
+  if (!attendanceFrame || event.source !== attendanceFrame.contentWindow) return;
+  if (!event.data || typeof event.data !== "object") return;
+
+  if (event.data.type === "LBS_ATTENDANCE_READY") {
+    try {
+      const user = auth.currentUser;
+      if (!user) throw new Error("Your LBSHR session has ended. Please sign in again.");
+      const idToken = await user.getIdToken();
+      attendanceFrameReady = true;
+      attendanceFrame.contentWindow.postMessage({
+        type: "LBSHR_AUTH",
+        idToken
+      }, "*");
+    } catch (error) {
+      console.error("Attendance authentication handoff failed:", error);
+      alert(error.message || "Unable to verify your LBSHR account.");
+      closeAttendanceScanner();
+    }
+    return;
+  }
+
+  if (event.data.type === "LBS_ATTENDANCE_RESULT") {
+    // Keep the scanner open so the staff member can read the result.
+    // The scanner page displays its own success or error message.
+    console.info("LBS attendance response received.");
+  }
+});
+
+// Open the scanner from the existing Check In and Check Out dashboard tile.
+// No other dashboard service links or buttons are changed.
+document.addEventListener("click", event => {
+  const attendanceLink = event.target instanceof Element
+    ? event.target.closest('[data-service="attendance"]')
+    : null;
+  if (!attendanceLink) return;
+  event.preventDefault();
+  showAttendanceScanner();
+});
+
