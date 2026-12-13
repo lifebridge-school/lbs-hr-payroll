@@ -851,9 +851,27 @@ function handleAttendanceEscape(event) {
 // Start the secure Apps Script account handshake as soon as the LBSHR
 // dashboard is authenticated, not after staff click Check In / Check Out.
 window.addEventListener("message", async event => {
-  if (!attendanceFrame || !event.source || event.source !== attendanceFrame.contentWindow || !event.data || typeof event.data !== "object") return;
+  if (!attendanceFrame || !event.source || !event.data || typeof event.data !== "object") return;
+
+  // Apps Script may run inside an additional Google-hosted iframe.
+  // Its READY message is forwarded to the top window, so event.source
+  // can be a nested Google frame rather than attendanceFrame.contentWindow.
   const originHost = (() => { try { return new URL(event.origin).hostname; } catch (_) { return ""; } })();
-  if (!(originHost === "script.google.com" || originHost.endsWith(".googleusercontent.com"))) return;
+  const isGoogleAppsScriptOrigin =
+    originHost === "script.google.com" ||
+    originHost === "script.googleusercontent.com" ||
+    originHost.endsWith(".googleusercontent.com");
+
+  const isKnownAttendanceWindow =
+    event.source === attendanceFrame.contentWindow ||
+    event.source === attendanceBackendWindow;
+
+  if (event.data.type === "LBS_ATTENDANCE_READY") {
+    if (!isGoogleAppsScriptOrigin) return;
+    attendanceBackendWindow = event.source;
+  } else if (!isKnownAttendanceWindow) {
+    return;
+  }
 
   if (event.data.type === "LBS_ATTENDANCE_READY") {
     try {
