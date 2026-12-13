@@ -852,6 +852,27 @@ function showAttendanceScanner() {
   frame.setAttribute("allow", "camera; microphone; autoplay");
   frame.referrerPolicy = "no-referrer";
   frame.style.cssText = "width:100%;min-height:260px;border:0;flex:1;background:#f4f8f5";
+  // Establish the authentication channel on iframe load as well as READY.
+  // Apps Script can redirect the iframe during startup, so relying on a
+  // single early READY message can leave the embedded form stuck waiting.
+  frame.addEventListener("load", () => {
+    if (!attendanceModal || !auth.currentUser) return;
+    const target = frame.contentWindow;
+    attendanceBackendWindow = target;
+    auth.currentUser.getIdToken().then(idToken => {
+      if (attendanceModal && attendanceFrame === frame && target) {
+        target.postMessage({ type: "LBSHR_AUTH", idToken }, "*");
+        if (attendancePendingQrText) {
+          target.postMessage({ type: "LBSHR_QR_SCANNED", qrText: attendancePendingQrText }, "*");
+          attendancePendingQrText = "";
+        }
+      }
+    }).catch(error => {
+      console.error("Attendance authentication handoff failed:", error);
+      const status = document.getElementById("lbsAttendanceCameraStatus");
+      if (status) status.textContent = "Unable to connect your LBSHR sign-in. Please reopen attendance.";
+    });
+  });
   frame.src = LBS_ATTENDANCE_WEB_APP_URL;
 
   panel.append(topbar, cameraPanel, frame);
