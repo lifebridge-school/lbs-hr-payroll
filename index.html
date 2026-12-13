@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -14,7 +13,7 @@
   <main class="page-container">
     <div class="portal-shell">
 
-      <!-- OFFICIAL LBS SCHOOL HEADER - KEEP UNCHANGED -->
+      <!-- OFFICIAL LBS SCHOOL HEADER -->
       <header class="school-header">
         <img
           src="./images/lbs-header.webp.png"
@@ -23,43 +22,55 @@
         >
       </header>
 
+      <!-- LBS GREEN HEADER DIVIDER -->
       <div class="header-divider" aria-hidden="true"></div>
 
-      <!-- LOGIN VIEW -->
-      <section id="loginView" class="login-card">
+      <!-- HR & PAYROLL LOGIN CARD -->
+      <section class="login-card">
 
+        <!-- PEOPLE + PAYROLL ICON -->
         <div class="hr-payroll-icon" role="img" aria-label="Human resources and payroll">
           <svg viewBox="0 0 120 65" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <circle cx="27" cy="15" r="8" fill="#176B42"/>
             <circle cx="48" cy="12" r="10" fill="#176B42"/>
             <circle cx="69" cy="15" r="8" fill="#176B42"/>
+
             <path d="M8 48 Q8 28 27 28 Q43 28 43 48Z" fill="#176B42"/>
             <path d="M28 51 Q28 26 48 26 Q68 26 68 51Z" fill="#176B42"/>
             <path d="M53 48 Q53 28 69 28 Q88 28 88 48Z" fill="#176B42"/>
+
             <rect x="85" y="7" width="32" height="45" rx="8" fill="#176B42"/>
             <circle cx="101" cy="29" r="11" fill="#FFFFFF"/>
             <text x="101" y="35" font-size="17" font-weight="bold"
-              text-anchor="middle" fill="#176B42">$</text>
+                  text-anchor="middle" fill="#176B42">$</text>
           </svg>
         </div>
 
+        <!-- SYSTEM TITLE -->
         <div class="system-heading">
           <h1>LBS HR &amp; Payroll</h1>
           <p>Staff Resources &amp; Payroll System</p>
         </div>
 
+        <!-- PERSONAL GREETING: app.js updates this after Google sign-in -->
         <div class="welcome-message">
           <h2>
             <span id="greetingIcon" aria-hidden="true">☀</span>
-            <span id="loginGreetingText">Good day!</span>
+            <span id="greetingText">Good day!</span>
           </h2>
+
           <p id="welcomeDescription">
             Sign in with your registered school Google account
             to access your staff services.
           </p>
         </div>
 
-        <button type="button" id="googleLoginBtn" class="google-login-btn">
+        <!-- GOOGLE LOGIN -->
+        <button
+          type="button"
+          id="googleLoginBtn"
+          class="google-login-btn"
+        >
           <svg class="google-logo" viewBox="0 0 48 48" aria-hidden="true">
             <path fill="#4285F4"
               d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11a9.4 9.4 0 0 1-4.1 6.2v5h6.6c3.9-3.6 6.1-8.7 6.1-14.8z"/>
@@ -75,180 +86,84 @@
 
         <p id="loginMessage" class="login-message" aria-live="polite"></p>
 
+        <!-- STAFF ACCESS NOTE -->
         <div class="security-note">
           <span class="security-dot" aria-hidden="true"></span>
           <span>Your access will be checked against the school's authorized staff list.</span>
         </div>
 
-        <footer class="login-footer">
-          <p>Life Bridge International Language School</p>
-          <small>© 2026–2027 LBS HR &amp; Payroll</small>
-        </footer>
-      </section>
-
-      <!-- STAFF DASHBOARD - HIDDEN UNTIL LOGIN IS VERIFIED -->
-      <section id="dashboardView" class="dashboard-view" hidden>
-
-        <!-- DASHBOARD TOP BAR -->
-        <header class="dashboard-topbar">
-          <div class="dashboard-identity-bar">
-            <div class="profile-menu-wrap">
-              <button type="button" id="profileButton" class="profile-button" aria-label="Open profile menu" aria-haspopup="true" aria-expanded="false" aria-controls="profileMenu">
-              <span class="profile-icon" aria-hidden="true">
-                <svg viewBox="0 0 48 48" focusable="false">
-                  <circle cx="24" cy="16" r="8" fill="none" stroke="currentColor" stroke-width="3"/>
-                  <path d="M9 41c1-9 6-14 15-14s14 5 15 14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-                </svg>
-              </span>
-              <span class="profile-details">
-                <strong id="profileName">Staff Name</strong>
-                <small id="profileRole">Staff Role</small>
-              </span>
-              </button>
-              <div id="profileMenu" class="profile-menu" role="menu" hidden>
-                <button type="button" id="signOutBtn" class="profile-menu-signout" role="menuitem">Sign Out</button>
-              </div>
-            </div>
-            <div class="dashboard-brand">
-              <h1>LBS HR &amp; Payroll</h1>
-              <div class="brand-account-row">
-                <p id="signedInEmail">staff@example.com</p>
-
-              </div>
-            </div>
-          </div>
-        </header>
-
-        <!-- STAFF WELCOME -->
-        <section class="dashboard-welcome">
-          <div>
-            <p class="welcome-label">WELCOME TO LBS</p>
-            <h2 id="dashboardGreeting">Good morning, Teacher Staff Member</h2>
-          </div>
-        </section>
-
         <!-- STAFF SERVICES -->
-        <section class="dashboard-section">
-          <div class="section-heading">
-            <h2>Staff Services</h2>
-            <p>Access your school resources and services.</p>
+        <div class="section-divider">
+          <span>STAFF SERVICES</span>
+        </div>
+
+        <div class="services">
+          <div class="service-item" id="attendanceService" role="button" tabindex="0" aria-label="Open Check In and Check Out">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <circle cx="24" cy="24" r="17" fill="none"
+                      stroke="currentColor" stroke-width="4"/>
+              <path d="M24 13v12l8 5" fill="none"
+                    stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+            <p>Check In and Check Out</p>
           </div>
 
-          <div id="servicesGrid" class="services">
-
-            <!-- ATTENDANCE: EXISTING GOOGLE FORM -->
-            <a
-              class="service-item"
-              data-service="attendance"
-              href="https://docs.google.com/forms/d/e/1FAIpQLScooHv1aH5rued1WrUhkRKEmWAR_CxDCiAg8HKTVMi31zV44w/viewform?usp=sharing&amp;ouid=114541365132065716884"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Open staff check-in and check-out form"
-            >
-              <svg viewBox="0 0 48 48" aria-hidden="true">
-                <path d="M7 17V9h8M33 9h8v8M41 31v8h-8M15 39H7v-8"
-                  fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-                <rect x="16" y="16" width="6" height="6" rx="1" fill="currentColor"/>
-                <rect x="27" y="16" width="6" height="6" rx="1" fill="currentColor"/>
-                <rect x="16" y="27" width="6" height="6" rx="1" fill="currentColor"/>
-                <path d="M27 27h3v3h3v3h-6z" fill="currentColor"/>
-              </svg>
-              <p>Check In and Check Out</p>
-            </a>
-
-            <!-- ATTENDANCE RECORD -->
-            <button type="button" class="service-item coming-soon"
-              data-service="attendanceRecord" disabled>
-              <svg viewBox="0 0 48 48" aria-hidden="true">
-                <rect x="7" y="7" width="34" height="34" rx="4"
-                  fill="none" stroke="currentColor" stroke-width="3"/>
-                <path d="M15 17h18M15 24h18M15 31h11"
-                  fill="none" stroke="currentColor" stroke-width="3"
-                  stroke-linecap="round"/>
-              </svg>
-              <p>Attendance Record</p>
-              <span class="coming-soon-label">Coming Soon</span>
-            </button>
-
-            <!-- PAYSLIP -->
-            <button type="button" class="service-item coming-soon"
-              data-service="payslip" disabled>
-              <svg viewBox="0 0 48 48" aria-hidden="true">
-                <rect x="6" y="10" width="36" height="28" rx="5"
-                  fill="none" stroke="currentColor" stroke-width="3"/>
-                <circle cx="24" cy="24" r="9" fill="none"
-                  stroke="currentColor" stroke-width="3"/>
-                <path d="M24 17v14m4-10c-2-3-8-2-8 1 0 4 8 2 8 5 0 3-6 4-9 1"
-                  fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round"/>
-              </svg>
-              <p>Payslip</p>
-              <span class="coming-soon-label">Coming Soon</span>
-            </button>
-
-            <!-- KPI REQUEST -->
-            <button type="button" class="service-item coming-soon"
-              data-service="kpi" disabled>
-              <svg viewBox="0 0 48 48" aria-hidden="true">
-                <path d="M8 40V8M8 40h33" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
-                <rect x="14" y="25" width="6" height="15" rx="1.5" fill="currentColor" opacity=".65"/>
-                <rect x="24" y="18" width="6" height="22" rx="1.5" fill="currentColor" opacity=".82"/>
-                <rect x="34" y="11" width="6" height="29" rx="1.5" fill="currentColor"/>
-                <path d="m13 19 8-6 7 2 9-8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M32 7h5v5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-              <p>Request KPI</p>
-              <span class="coming-soon-label">Coming Soon</span>
-            </button>
-
-            <!-- LEAVE REQUEST -->
-            <button type="button" class="service-item coming-soon"
-              data-service="leave" disabled>
-              <svg viewBox="0 0 48 48" aria-hidden="true">
-                <path d="M10 5h19l9 9v29H10z" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/>
-                <path d="M29 5v10h9M16 22h13M16 28h9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
-                <circle cx="32" cy="33" r="9" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="2.4"/>
-                <path d="m28 33 2.5 2.5 5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-              <p>Request Leave</p>
-              <span class="coming-soon-label">Coming Soon</span>
-            </button>
-
-            <!-- EMPLOYMENT AND SCHOOL POLICIES -->
-            <button type="button" class="service-item coming-soon"
-              data-service="policies" disabled>
-              <svg viewBox="0 0 48 48" aria-hidden="true">
-                <path d="M24 7v32M12 13h24M24 7l-3-3m3 3 3-3" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="m12 13-7 14h14l-7-14Zm24 0-7 14h14l-7-14Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
-                <path d="M16 41h16M19 37h10" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
-              </svg>
-              <p>Employment &amp; School<br>Policy</p>
-              <span class="coming-soon-label">Coming Soon</span>
-            </button>
-
+          <div class="service-item">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <rect x="6" y="10" width="36" height="28" rx="5"
+                    fill="none" stroke="currentColor" stroke-width="3"/>
+              <circle cx="24" cy="24" r="9" fill="none"
+                      stroke="currentColor" stroke-width="3"/>
+              <path d="M24 17v14m4-10c-2-3-8-2-8 1 0 4 8 2 8 5 0 3-6 4-9 1"
+                    fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <p>Payroll</p>
           </div>
-        </section>
 
-        <!-- MANAGEMENT AREA - FOR FUTURE ROLE-BASED FEATURES -->
-        <section id="managementSection" class="dashboard-section" hidden>
-          <div class="section-heading">
-            <h2>Management</h2>
-            <p>Management tools will appear here according to your access level.</p>
+          <div class="service-item">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <path d="M8 25l10 10L40 11" fill="none"
+                    stroke="currentColor" stroke-width="5"
+                    stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <p>KPI</p>
           </div>
-          <div id="managementServices" class="services"></div>
-        </section>
 
+          <div class="service-item">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <rect x="7" y="10" width="34" height="31" rx="4"
+                    fill="none" stroke="currentColor" stroke-width="3"/>
+              <path d="M7 19h34M16 6v9m16-9v9" fill="none"
+                    stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+            <p>Leave</p>
+          </div>
+        </div>
+
+        <!-- FOOTER -->
         <footer class="login-footer">
           <p>Life Bridge International Language School</p>
-          <small>© 2026–2027 LBS HR &amp; Payroll</small>
+          <small>© 2026 LBS HR &amp; Payroll</small>
         </footer>
 
       </section>
-
     </div>
   </main>
 
-  <!-- FIREBASE APPLICATION -->
+
+  <!-- Attendance scanner modal; opened after LBSHR sign-in -->
+  <div id="attendanceModal" class="attendance-modal" aria-hidden="true">
+    <div class="attendance-modal-card" role="dialog" aria-modal="true" aria-label="Staff attendance scanner">
+      <div class="attendance-modal-heading">
+        <strong>Staff Attendance</strong>
+        <button type="button" id="closeAttendance" class="attendance-close" aria-label="Close attendance">×</button>
+      </div>
+      <iframe id="attendanceFrame" title="LBS attendance scanner" allow="camera; geolocation" referrerpolicy="no-referrer"></iframe>
+    </div>
+  </div>
+
+  <!-- LBSHR application logic -->
   <script type="module" src="./app.js"></script>
 </body>
 </html>
