@@ -725,24 +725,29 @@ function startAttendanceCamera() {
   try {
     attendanceQrScanner = new window.Html5Qrcode("lbsParentQrReader", {
       verbose: false,
-      formatsToSupport: [window.Html5QrcodeSupportedFormats.QR_CODE]
+      formatsToSupport: [window.Html5QrcodeSupportedFormats.QR_CODE],
+      verbose: true
     });
 
     // IMPORTANT: call start immediately, before awaiting anything else.
     const startPromise = attendanceQrScanner.start(
       { facingMode: "environment" },
       {
-        fps: 12,
-        aspectRatio: 4 / 3,
+        fps: 20,
+        // Let the browser use the camera's native aspect ratio. A square
+        // scan window is calculated from the actual visible viewfinder size.
         qrbox: (viewfinderWidth, viewfinderHeight) => {
-          const side = Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.72);
-          return { width: Math.max(140, side), height: Math.max(140, side) };
-        }
+          const side = Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.90);
+          return { width: side, height: side };
+        },
+        disableFlip: false
       },
       decodedText => {
         const qrText = String(decodedText || "").trim();
+        if (status) status.textContent = "QR detected. Checking that it is an official LBS attendance code…";
         if (!qrText.startsWith("LBSATTEND|")) {
-          if (status) status.textContent = "This is not an LBS attendance QR code. Please try again.";
+          if (status) status.textContent = "A QR code was detected, but it is not an LBS attendance QR code. Please use the official campus QR code.";
+          console.warn("LBS scanner decoded a non-attendance QR code:", qrText);
           return;
         }
         attendancePendingQrText = qrText;
@@ -756,7 +761,10 @@ function startAttendanceCamera() {
           }
         });
       },
-      () => {}
+      errorMessage => {
+        // html5-qrcode reports ordinary no-decode frames here too. Keep the
+        // message quiet unless verbose diagnostics are needed in the console.
+      }
     );
 
     startPromise.then(() => {
@@ -823,7 +831,7 @@ function showAttendanceScanner() {
   reader.id = "lbsParentQrReader";
   reader.style.cssText = "display:none;width:100%;height:clamp(190px,34vh,290px);aspect-ratio:4/3;overflow:hidden;border-radius:10px;background:#111;position:relative";
   const cameraStyles = document.createElement("style");
-  cameraStyles.textContent = "#lbsParentQrReader video{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}#lbsParentQrReader canvas{max-width:100%!important}";
+  cameraStyles.textContent = "#lbsParentQrReader video{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;background:#111}#lbsParentQrReader canvas{max-width:100%!important}";
   cameraPanel.append(cameraTitle, reader);
   const cameraStatus = document.createElement("div");
   cameraStatus.id = "lbsAttendanceCameraStatus";
