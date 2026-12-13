@@ -689,10 +689,23 @@ async function startAttendanceCamera() {
   try {
     status.textContent = "Starting camera…";
     await loadAttendanceQrLibrary();
-    attendanceQrScanner = new window.Html5Qrcode("lbsParentQrReader");
+    attendanceQrScanner = new window.Html5Qrcode("lbsParentQrReader", {
+      verbose: false
+    });
     await attendanceQrScanner.start(
       { facingMode: "environment" },
-      { fps: 10, qrbox: { width: 230, height: 230 } },
+      {
+        fps: 12,
+        aspectRatio: 4 / 3,
+        // Calculate a square scan window from the actual preview size.
+        // This prevents a too-tall fixed 230px box being clipped on phones.
+        qrbox: (viewfinderWidth, viewfinderHeight) => {
+          const available = Math.min(viewfinderWidth, viewfinderHeight);
+          const size = Math.max(140, Math.floor(available * 0.78));
+          return { width: size, height: size };
+        },
+        disableFlip: false
+      },
       async decodedText => {
         const qrText = String(decodedText || "").trim();
         if (!qrText.startsWith("LBSATTEND|")) {
@@ -757,7 +770,7 @@ function showAttendanceScanner() {
   cameraTitle.style.cssText = "font:700 14px Arial,sans-serif;color:#105333;margin-bottom:8px";
   const reader = document.createElement("div");
   reader.id = "lbsParentQrReader";
-  reader.style.cssText = "width:100%;max-height:230px;overflow:hidden;border-radius:10px;background:#fff";
+  reader.style.cssText = "width:100%;height:clamp(220px,38vh,340px);overflow:hidden;border-radius:10px;background:#111;position:relative";
   const cameraStatus = document.createElement("div");
   cameraStatus.id = "lbsAttendanceCameraStatus";
   cameraStatus.textContent = "Your account is being verified. Camera scanning will be available shortly.";
@@ -774,7 +787,19 @@ function showAttendanceScanner() {
   stopButton.textContent = "Stop Camera";
   stopButton.style.cssText = "display:none;width:100%;border:1px solid #dce7df;border-radius:9px;padding:10px;background:#edf5ef;color:#105333;font:700 14px Arial,sans-serif;cursor:pointer;margin-top:8px";
   stopButton.addEventListener("click", stopAttendanceCamera);
+  // Keep the camera image proportional and the scanning window square on
+  // desktop and mobile. The scanner library creates the video element later.
+  const cameraStyle = document.createElement("style");
+  cameraStyle.textContent = `
+    #lbsParentQrReader video {
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: contain !important;
+    }
+    #lbsParentQrReader canvas { max-width: 100% !important; }
+  `;
   cameraPanel.append(cameraTitle, reader, cameraStatus, startButton, stopButton);
+  cameraPanel.append(cameraStyle);
 
   const frame = document.createElement("iframe");
   frame.title = "LBS attendance form";
