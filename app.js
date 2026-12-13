@@ -724,22 +724,18 @@ function startAttendanceCamera() {
 
   try {
     attendanceQrScanner = new window.Html5Qrcode("lbsParentQrReader", {
-      verbose: false,
-      formatsToSupport: [window.Html5QrcodeSupportedFormats.QR_CODE],
-      verbose: true
+      // Let the library use its complete supported decoder set. Restricting
+      // formats can silently prevent decoding if the format enum is missing.
+      verbose: false
     });
 
     // IMPORTANT: call start immediately, before awaiting anything else.
+    // No qrbox is specified: html5-qrcode scans the FULL camera frame.
+    // This avoids clipping the QR on phones and dense printed campus codes.
     const startPromise = attendanceQrScanner.start(
-      { facingMode: "environment" },
+      { facingMode: { ideal: "environment" } },
       {
-        fps: 20,
-        // Let the browser use the camera's native aspect ratio. A square
-        // scan window is calculated from the actual visible viewfinder size.
-        qrbox: (viewfinderWidth, viewfinderHeight) => {
-          const side = Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.90);
-          return { width: side, height: side };
-        },
+        fps: 12,
         disableFlip: false
       },
       decodedText => {
