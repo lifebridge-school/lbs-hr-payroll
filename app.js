@@ -582,6 +582,10 @@ onAuthStateChanged(auth, async (user) => {
 
     displayDashboard(user, account);
 
+    // Start the secure attendance connection immediately after LBSHR
+    // has verified the signed-in staff account. Do not wait for a tile click.
+    ensureAttendancePreconnection(user);
+
     console.log("Verified account:", {
       uid: user.uid,
       email: user.email,
