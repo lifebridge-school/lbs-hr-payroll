@@ -689,12 +689,6 @@ function showAttendanceScanner() {
   frame.allow = "camera; clipboard-read; clipboard-write";
   frame.setAttribute("allowfullscreen", "");
   frame.style.cssText = "width:100%;height:100%;border:0;flex:1;background:#fff";
-  // Send authentication after the iframe has fully loaded. The scanner also
-  // announces readiness; supporting both avoids losing the first message
-  // during the Apps Script redirect/loading sequence.
-  frame.addEventListener("load", () => {
-    sendAttendanceAuth(frame);
-  });
   frame.src = LBS_ATTENDANCE_WEB_APP_URL;
 
   panel.append(topbar, frame);
@@ -718,37 +712,38 @@ function handleAttendanceEscape(event) {
   }
 }
 
-// Pass the current Firebase session into the Apps Script scanner.
-// This is called both when the iframe loads and when it announces readiness.
-async function sendAttendanceAuth(frame) {
-  if (!frame || frame !== attendanceFrame || !frame.contentWindow) return;
-  try {
-    const user = auth.currentUser;
-    if (!user) throw new Error("Your LBSHR session has ended. Please sign in again.");
-    const idToken = await user.getIdToken();
-    // Do not send a token into a scanner that has since been closed/replaced.
-    if (frame !== attendanceFrame || !frame.contentWindow) return;
-    attendanceFrameReady = true;
-    frame.contentWindow.postMessage({ type: "LBSHR_AUTH", idToken }, "*");
-  } catch (error) {
-    console.error("Attendance authentication handoff failed:", error);
-    alert(error.message || "Unable to verify your LBSHR account.");
-    closeAttendanceScanner();
-  }
-}
-
-window.addEventListener("message", event => {
-  if (!attendanceFrame || event.source !== attendanceFrame.contentWindow) return;
+// Apps Script HtmlService places the actual page inside a nested sandbox
+// frame. The scanner therefore sends READY to the top window. Reply directly
+// to the sending frame (event.source), not to the outer iframe wrapper.
+window.addEventListener("message", async event => {
+  if (!attendanceFrame || !attendanceModal || !event.source) return;
   if (!event.data || typeof event.data !== "object") return;
 
+  const originHost = (() => {
+    try { return new URL(event.origin).hostname; }
+    catch (_) { return ""; }
+  })();
+  const isAppsScriptOrigin = originHost === "script.google.com" ||
+    originHost.endsWith(".googleusercontent.com");
+  if (!isAppsScriptOrigin) return;
+
   if (event.data.type === "LBS_ATTENDANCE_READY") {
-    sendAttendanceAuth(attendanceFrame);
+    try {
+      const user = auth.currentUser;
+      if (!user) throw new Error("Your LBSHR session has ended. Please sign in again.");
+      const idToken = await user.getIdToken();
+      if (!attendanceModal || !event.source) return;
+      attendanceFrameReady = true;
+      event.source.postMessage({ type: "LBSHR_AUTH", idToken }, "*");
+    } catch (error) {
+      console.error("Attendance authentication handoff failed:", error);
+      alert(error.message || "Unable to verify your LBSHR account.");
+      closeAttendanceScanner();
+    }
     return;
   }
 
   if (event.data.type === "LBS_ATTENDANCE_RESULT") {
-    // Keep the scanner open so the staff member can read the result.
-    // The scanner page displays its own success or error message.
     console.info("LBS attendance response received.");
   }
 });
