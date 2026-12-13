@@ -617,7 +617,7 @@ onAuthStateChanged(auth, async (user) => {
 // After deploying AttendanceWebApp.gs as a Web App,
 // paste its URL ending in /exec between the quotes below.
 const LBS_ATTENDANCE_WEB_APP_URL =
-  "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
+  "https://script.google.com/macros/s/AKfycbzp0t5pZZ-T2pxoXeiQkmjdGRIUyjVzR6tMqo9riXbeL_BPbLxsQSYpLWDXoQeW5uc/exec";
 
 let attendanceModal = null;
 let attendanceFrame = null;
