@@ -1,134 +1,609 @@
-/* LBS HR & PAYROLL - Google sign-in + attendance handoff */
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
+
+/* ==========================================
+   LBS HR & PAYROLL
+   Firebase Authentication & Staff Dashboard
+========================================== */
+
+import { initializeApp } from
+  "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  onAuthStateChanged,
+  signOut
+} from
+  "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  collection,
+  query,
+  where,
+  getDocs,
+  setDoc,
+  serverTimestamp
+} from
+  "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+
+/* ==========================================
+   FIREBASE CONFIGURATION
+========================================== */
 
 const firebaseConfig = {
-  apiKey: 'AIzaSyCIigaNOEoqXYqGIYIBzg5467XwfDWRxuw',
-  authDomain: 'lbs-hr-and-payroll.firebaseapp.com',
-  projectId: 'lbs-hr-and-payroll',
-  storageBucket: 'lbs-hr-and-payroll.firebasestorage.app',
-  messagingSenderId: '63032596774',
-  appId: '1:63032596774:web:3bbc15957ad17644a8c9e7',
-  measurementId: 'G-HPPMKSJ28X'
+  apiKey: "AIzaSyCIigaNOEoqXYqGIYIBzg5467XwfDWRxuw",
+  authDomain: "lbs-hr-and-payroll.firebaseapp.com",
+  projectId: "lbs-hr-and-payroll",
+  storageBucket: "lbs-hr-and-payroll.firebasestorage.app",
+  messagingSenderId: "63032596774",
+  appId: "1:63032596774:web:3bbc15957ad17644a8c9e7",
+  measurementId: "G-HPPMKSJ28X"
 };
 
-// Replace this value after deploying AttendanceWebApp.gs as a web app.
-const ATTENDANCE_WEB_APP_URL = 'PASTE_APPS_SCRIPT_WEB_APP_URL_HERE';
+/* ==========================================
+   INITIALIZE FIREBASE
+========================================== */
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const db = getFirestore(app);
+
 const provider = new GoogleAuthProvider();
-provider.setCustomParameters({ prompt: 'select_account' });
 
-const loginButton = document.getElementById('googleLoginBtn');
-const loginMessage = document.getElementById('loginMessage');
-const loginCard = document.querySelector('.login-card');
-const attendanceTile = document.getElementById('attendanceService');
-const attendanceModal = document.getElementById('attendanceModal');
-const attendanceFrame = document.getElementById('attendanceFrame');
+provider.setCustomParameters({
+  prompt: "select_account"
+});
 
-let signedInUser = null;
-let frameReady = false;
-let pendingToken = null;
+/* ==========================================
+   ROLE LABELS
+========================================== */
 
-function showMessage(message, type = 'normal') {
+const roleLabels = {
+  superAdmin: "Super Admin",
+  brandManager: "Brand Manager",
+  admin: "Brand Manager",
+  teacher: "Teacher",
+  receptionist: "Receptionist"
+};
+
+/* ==========================================
+   APPROVED RECEPTIONISTS
+========================================== */
+
+const approvedReceptionists = {
+  "LBST096": "nuth7658@gmail.com",
+  "LBST049": "phanbopha5@gmail.com",
+  "LBST077": "chiva8890@gmail.com",
+  "LBST080": "sreyjaneyong@gmail.com"
+};
+
+function isApprovedReceptionist(staffId, email) {
+  return approvedReceptionists[staffId] ===
+    email.toLowerCase();
+}
+
+/* ==========================================
+   PAGE ELEMENTS
+========================================== */
+
+const loginView =
+  document.getElementById("loginView");
+
+const dashboardView =
+  document.getElementById("dashboardView");
+
+const loginButton =
+  document.getElementById("googleLoginBtn");
+
+const loginMessage =
+  document.getElementById("loginMessage");
+
+const staffNameElement =
+  document.getElementById("staffName");
+
+const staffRoleElement =
+  document.getElementById("staffRole");
+
+const signOutButton =
+  document.getElementById("signOutBtn");
+
+const profileButton =
+  document.getElementById("profileButton");
+
+const profileMenu =
+  document.getElementById("profileMenu");
+
+const profileNameElement =
+  document.getElementById("profileName");
+
+const profileRoleElement =
+  document.getElementById("profileRole");
+
+const signedInEmailElement =
+  document.getElementById("signedInEmail");
+
+const greetingTextElement =
+  document.getElementById("dashboardGreeting");
+
+const loginGreetingTextElement =
+  document.getElementById("loginGreetingText");
+
+const managementSection =
+  document.getElementById("managementSection");
+
+/* ==========================================
+   MESSAGE HELPER
+========================================== */
+
+function showMessage(message, type = "normal") {
+
   loginMessage.textContent = message;
-  loginMessage.style.color = type === 'error' ? '#c0392b' : type === 'success' ? '#176b42' : '#718078';
+
+  loginMessage.style.color =
+    type === "error" ? "#c0392b" :
+    type === "success" ? "#176b42" :
+    "#718078";
 }
 
-loginButton.addEventListener('click', async () => {
-  loginButton.disabled = true;
-  showMessage('Connecting to Google...');
-  try {
-    const result = await signInWithPopup(auth, provider);
-    if (!result.user.emailVerified) throw new Error('Please use a verified Google account.');
-    showMessage('Signed in successfully. You can now open staff attendance.', 'success');
-  } catch (error) {
-    showMessage(error.message || 'Unable to sign in.', 'error');
-  } finally {
-    loginButton.disabled = false;
-  }
-});
+/* ==========================================
+   VIEW MANAGEMENT
+========================================== */
 
-onAuthStateChanged(auth, user => {
-  signedInUser = user;
-  const old = document.getElementById('accountStatus');
-  if (old) old.remove();
-  if (!user) {
-    loginButton.style.display = 'flex';
-    return;
-  }
-  loginButton.style.display = 'none';
-  const status = document.createElement('div');
-  status.id = 'accountStatus';
-  status.style.marginTop = '18px';
-  const accountText = document.createElement('p');
-  accountText.textContent = 'Signed in as: ' + (user.email || 'Google account');
-  accountText.style.cssText = 'font-size:13px;margin-bottom:12px;overflow-wrap:anywhere;';
-  const info = document.createElement('p');
-  info.textContent = 'Open Check In and Check Out to scan the QR code at your campus office.';
-  info.style.cssText = 'font-size:13px;line-height:1.6;color:#176b42;margin-bottom:14px;';
-  const logout = document.createElement('button');
-  logout.textContent = 'Sign out';
-  logout.className = 'google-login-btn';
-  logout.addEventListener('click', async () => {
-    await closeAttendance();
+function showLoginView() {
+
+  loginView.hidden = false;
+  dashboardView.hidden = true;
+
+  loginButton.style.display = "flex";
+  loginButton.disabled = false;
+
+}
+
+function showDashboardView() {
+
+  loginView.hidden = true;
+  dashboardView.hidden = false;
+
+}
+
+/* ==========================================
+   SIGN OUT HELPER
+========================================== */
+
+async function denyAccess(message) {
+
+  showLoginView();
+  showMessage(message, "error");
+
+  try {
     await signOut(auth);
-    showMessage('You have signed out successfully.', 'success');
-  });
-  status.append(accountText, info, logout);
-  loginCard.appendChild(status);
+  } catch (error) {
+    console.error("Sign-out error:", error);
+  }
+
+}
+
+/* ==========================================
+   FIND ACTIVE STAFF
+========================================== */
+
+async function findActiveStaff(email) {
+
+  const staffQuery = query(
+    collection(db, "staff"),
+    where("email", "==", email),
+    where("status", "==", "Active"),
+    where("active", "==", true)
+  );
+
+  const result = await getDocs(staffQuery);
+
+  if (result.empty) {
+    return null;
+  }
+
+  if (result.size !== 1) {
+    throw new Error(
+      "Multiple staff records use this email address."
+    );
+  }
+
+  const staffDoc = result.docs[0];
+
+  return {
+    staffId: staffDoc.id,
+    ...staffDoc.data()
+  };
+}
+
+/* ==========================================
+   VERIFY ACCOUNT AND STAFF ACCESS
+========================================== */
+
+async function verifyUserAccess(user) {
+
+  if (!user.email || !user.emailVerified) {
+    throw new Error(
+      "Please use a verified Google email address."
+    );
+  }
+
+  const email = user.email.toLowerCase();
+
+  const userRef = doc(db, "users", user.uid);
+
+  const userSnapshot = await getDoc(userRef);
+
+  /* EXISTING ACCOUNT */
+
+  if (userSnapshot.exists()) {
+
+    const account = userSnapshot.data();
+
+    if (
+      account.email?.toLowerCase() !== email ||
+      account.active !== true
+    ) {
+      throw new Error(
+        "Your account is inactive or unauthorized. Please contact an LBS administrator."
+      );
+    }
+
+    /* SUPER ADMIN AND BRAND MANAGER */
+
+    if (
+      account.role === "superAdmin" ||
+      account.role === "brandManager" ||
+      account.role === "admin"
+    ) {
+      return account;
+    }
+
+    /* TEACHER AND RECEPTIONIST */
+
+    if (
+      account.role === "teacher" ||
+      account.role === "receptionist"
+    ) {
+
+      const staff = await findActiveStaff(email);
+
+      if (
+        !staff ||
+        staff.staffId !== account.staffId
+      ) {
+        throw new Error(
+          "Your staff status is not Active. Please contact an LBS administrator."
+        );
+      }
+
+      if (
+        account.role === "receptionist" &&
+        !isApprovedReceptionist(staff.staffId, email)
+      ) {
+        throw new Error(
+          "Your Receptionist account is not authorized. Please contact an LBS administrator."
+        );
+      }
+
+      return {
+        ...account,
+        name: staff.name
+      };
+    }
+
+    throw new Error(
+      "Your account does not have an authorized LBS role."
+    );
+  }
+
+  /* ==========================================
+     NEW STAFF REGISTRATION
+  ========================================== */
+
+  const staff = await findActiveStaff(email);
+
+  if (!staff) {
+    throw new Error(
+      "Your email was not found in the active LBS staff directory. Please contact an administrator."
+    );
+  }
+
+  /* DETERMINE ROLE */
+
+  const role = isApprovedReceptionist(
+    staff.staffId,
+    email
+  )
+    ? "receptionist"
+    : "teacher";
+
+  /* CREATE ACCOUNT */
+
+  const newAccount = {
+    email: user.email,
+    role: role,
+    active: true,
+    staffId: staff.staffId,
+    createdAt: serverTimestamp()
+  };
+
+  await setDoc(userRef, newAccount);
+
+  return {
+    ...newAccount,
+    name: staff.name
+  };
+}
+
+/* ==========================================
+   DISPLAY STAFF DASHBOARD
+========================================== */
+
+function getCambodiaGreeting() {
+
+  const hourText = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Phnom_Penh",
+    hour: "2-digit",
+    hourCycle: "h23"
+  }).format(new Date());
+
+  const hour = Number(hourText);
+
+  if (hour >= 5 && hour < 12) return "Good morning";
+  if (hour >= 12 && hour < 17) return "Good afternoon";
+  return "Good evening";
+
+}
+
+function updateDashboardGreeting(account = null) {
+  const greeting = getCambodiaGreeting();
+
+  if (loginGreetingTextElement) {
+    loginGreetingTextElement.textContent = `${greeting}!`;
+  }
+
+  if (greetingTextElement) {
+    const fullName = account
+      ? (account.name || "Staff Member")
+      : (profileNameElement?.textContent || "Staff Member");
+    // LBS staff are addressed by their family/last name.
+    // Master Sheet names are expected in the format: Family name Given name.
+    const nameParts = fullName.trim().split(/\s+/).filter(Boolean);
+    const lastName = nameParts.length > 1
+      ? nameParts[nameParts.length - 1]
+      : (nameParts[0] || fullName);
+
+    const greetingTitle =
+      account?.role === "receptionist"
+        ? "Miss"
+        : (account?.role === "teacher" || account?.role === "superAdmin")
+          ? "Teacher"
+          : "";
+
+    greetingTextElement.textContent = greetingTitle
+      ? `${greeting}, ${greetingTitle} ${lastName}`
+      : `${greeting}, ${lastName}`;
+  }
+}
+
+// Refresh the greeting while the dashboard remains open,
+// using Cambodia local time rather than the device's time zone.
+let currentGreetingAccount = null;
+updateDashboardGreeting(currentGreetingAccount);
+setInterval(() => {
+  updateDashboardGreeting(currentGreetingAccount);
+}, 60 * 1000);
+
+function displayDashboard(user, account) {
+
+  const displayName =
+    account.name ||
+    user.displayName ||
+    user.email;
+
+  const displayRole =
+    roleLabels[account.role] ||
+    account.role;
+
+  profileNameElement.textContent = displayName;
+  profileRoleElement.textContent = displayRole;
+  signedInEmailElement.textContent = user.email || account.email || "";
+  currentGreetingAccount = { name: displayName, role: account.role };
+  updateDashboardGreeting(currentGreetingAccount);
+
+  /* Management tools will be added later. */
+  managementSection.hidden = true;
+
+  /* Profile photo upload is postponed. The profile icon opens
+     a small menu containing the Sign Out action. */
+  profileButton.title = "Open profile menu";
+  closeProfileMenu();
+
+  showDashboardView();
+
+}
+
+/* ==========================================
+   PROFILE MENU
+========================================== */
+
+function openProfileMenu() {
+  if (!profileMenu || !profileButton) return;
+  profileMenu.hidden = false;
+  profileMenu.style.display = "block";
+  profileButton.setAttribute("aria-expanded", "true");
+}
+
+function closeProfileMenu() {
+  if (!profileMenu || !profileButton) return;
+  profileMenu.hidden = true;
+  profileMenu.style.display = "none";
+  profileButton.setAttribute("aria-expanded", "false");
+}
+
+// Explicitly start closed so the menu behaves consistently on desktop and mobile.
+closeProfileMenu();
+
+profileButton?.addEventListener("click", (event) => {
+  event.preventDefault();
+  event.stopPropagation();
+  const isOpen = profileButton.getAttribute("aria-expanded") === "true";
+  if (isOpen) closeProfileMenu();
+  else openProfileMenu();
 });
 
-async function openAttendance() {
-  if (!signedInUser) {
-    showMessage('Please sign in with your school Google account first.', 'error');
-    return;
+profileMenu?.addEventListener("click", (event) => {
+  event.stopPropagation();
+});
+
+document.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element) || !event.target.closest(".profile-menu-wrap")) {
+    closeProfileMenu();
   }
-  if (!signedInUser.emailVerified) {
-    showMessage('Please use a verified school Google account.', 'error');
-    return;
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    closeProfileMenu();
+    profileButton?.focus();
   }
-  if (!ATTENDANCE_WEB_APP_URL.startsWith('https://script.google.com/')) {
-    showMessage('The attendance service URL has not been configured yet.', 'error');
-    return;
-  }
-  attendanceModal.classList.add('open');
-  attendanceModal.setAttribute('aria-hidden', 'false');
-  if (!attendanceFrame.src) attendanceFrame.src = ATTENDANCE_WEB_APP_URL;
+});
+
+/* ==========================================
+   GOOGLE SIGN-IN
+========================================== */
+
+loginButton.addEventListener("click", async () => {
+
   try {
-    pendingToken = await signedInUser.getIdToken(true);
-    sendTokenWhenReady();
-  } catch (e) {
-    showMessage('Unable to securely connect your sign-in to attendance.', 'error');
-  }
-}
 
-function sendTokenWhenReady() {
-  if (!pendingToken || !attendanceFrame.contentWindow) return;
-  // The iframe is the Apps Script scanner; it uses this short-lived Firebase ID token
-  // only for this authenticated attendance request.
-  attendanceFrame.contentWindow.postMessage({ type: 'LBSHR_AUTH', idToken: pendingToken }, '*');
-}
+    loginButton.disabled = true;
 
-window.addEventListener('message', event => {
-  if (event.source !== attendanceFrame.contentWindow || !event.data) return;
-  if (event.data.type === 'LBS_ATTENDANCE_READY') sendTokenWhenReady();
-  if (event.data.type === 'LBS_ATTENDANCE_RESULT' && event.data.ok) {
-    showMessage('Attendance recorded successfully.', 'success');
+    showMessage("Connecting to Google...");
+
+    await signInWithPopup(auth, provider);
+
+  } catch (error) {
+
+    console.error("Google sign-in error:", error);
+
+    if (error.code === "auth/popup-closed-by-user") {
+
+      showMessage("Sign-in window was closed.");
+
+    } else if (error.code === "auth/unauthorized-domain") {
+
+      showMessage(
+        "This website domain is not authorized in Firebase.",
+        "error"
+      );
+
+    } else {
+
+      showMessage(
+        "Unable to sign in: " + error.message,
+        "error"
+      );
+
+    }
+
+  } finally {
+
+    loginButton.disabled = false;
+
   }
+
 });
 
-attendanceFrame.addEventListener('load', () => { frameReady = true; sendTokenWhenReady(); });
-attendanceTile.addEventListener('click', openAttendance);
-attendanceTile.addEventListener('keydown', event => {
-  if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openAttendance(); }
-});
-document.getElementById('closeAttendance').addEventListener('click', closeAttendance);
-attendanceModal.addEventListener('click', event => { if (event.target === attendanceModal) closeAttendance(); });
+/* ==========================================
+   SIGN OUT BUTTON
+========================================== */
 
-async function closeAttendance() {
-  attendanceModal.classList.remove('open');
-  attendanceModal.setAttribute('aria-hidden', 'true');
-  pendingToken = null;
-}
+signOutButton.addEventListener("click", async () => {
+
+  closeProfileMenu();
+
+  try {
+
+    signOutButton.disabled = true;
+
+    await signOut(auth);
+
+  } catch (error) {
+
+    console.error("Sign-out error:", error);
+
+    alert(
+      "Unable to sign out. Please try again."
+    );
+
+  } finally {
+
+    signOutButton.disabled = false;
+
+  }
+
+});
+
+/* ==========================================
+   AUTHENTICATION STATE
+========================================== */
+
+let checkingUser = false;
+
+onAuthStateChanged(auth, async (user) => {
+
+  if (!user) {
+
+    checkingUser = false;
+
+    showLoginView();
+
+    return;
+  }
+
+  if (checkingUser) return;
+
+  checkingUser = true;
+
+  loginButton.style.display = "none";
+
+  showMessage(
+    "Checking your LBS staff account..."
+  );
+
+  try {
+
+    const account = await verifyUserAccess(user);
+
+    displayDashboard(user, account);
+
+    console.log("Verified account:", {
+      uid: user.uid,
+      email: user.email,
+      role: account.role
+    });
+
+  } catch (error) {
+
+    console.error("Access verification error:", error);
+
+    const message =
+      error.code === "permission-denied"
+        ? "Your account could not be verified. Please check with an LBS administrator."
+        : error.message ||
+          "Unable to verify your LBS account.";
+
+    await denyAccess(message);
+
+  } finally {
+
+    checkingUser = false;
+
+  }
+
+});
