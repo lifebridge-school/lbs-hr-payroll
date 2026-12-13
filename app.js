@@ -686,10 +686,16 @@ function showAttendanceScanner() {
 
   const frame = document.createElement("iframe");
   frame.title = "LBS attendance QR scanner";
-  frame.src = LBS_ATTENDANCE_WEB_APP_URL;
   frame.allow = "camera; clipboard-read; clipboard-write";
   frame.setAttribute("allowfullscreen", "");
   frame.style.cssText = "width:100%;height:100%;border:0;flex:1;background:#fff";
+  // Send authentication after the iframe has fully loaded. The scanner also
+  // announces readiness; supporting both avoids losing the first message
+  // during the Apps Script redirect/loading sequence.
+  frame.addEventListener("load", () => {
+    sendAttendanceAuth(frame);
+  });
+  frame.src = LBS_ATTENDANCE_WEB_APP_URL;
 
   panel.append(topbar, frame);
   overlay.append(panel);
@@ -712,26 +718,31 @@ function handleAttendanceEscape(event) {
   }
 }
 
-// The embedded Apps Script page requests authentication only after it loads.
-window.addEventListener("message", async event => {
+// Pass the current Firebase session into the Apps Script scanner.
+// This is called both when the iframe loads and when it announces readiness.
+async function sendAttendanceAuth(frame) {
+  if (!frame || frame !== attendanceFrame || !frame.contentWindow) return;
+  try {
+    const user = auth.currentUser;
+    if (!user) throw new Error("Your LBSHR session has ended. Please sign in again.");
+    const idToken = await user.getIdToken();
+    // Do not send a token into a scanner that has since been closed/replaced.
+    if (frame !== attendanceFrame || !frame.contentWindow) return;
+    attendanceFrameReady = true;
+    frame.contentWindow.postMessage({ type: "LBSHR_AUTH", idToken }, "*");
+  } catch (error) {
+    console.error("Attendance authentication handoff failed:", error);
+    alert(error.message || "Unable to verify your LBSHR account.");
+    closeAttendanceScanner();
+  }
+}
+
+window.addEventListener("message", event => {
   if (!attendanceFrame || event.source !== attendanceFrame.contentWindow) return;
   if (!event.data || typeof event.data !== "object") return;
 
   if (event.data.type === "LBS_ATTENDANCE_READY") {
-    try {
-      const user = auth.currentUser;
-      if (!user) throw new Error("Your LBSHR session has ended. Please sign in again.");
-      const idToken = await user.getIdToken();
-      attendanceFrameReady = true;
-      attendanceFrame.contentWindow.postMessage({
-        type: "LBSHR_AUTH",
-        idToken
-      }, "*");
-    } catch (error) {
-      console.error("Attendance authentication handoff failed:", error);
-      alert(error.message || "Unable to verify your LBSHR account.");
-      closeAttendanceScanner();
-    }
+    sendAttendanceAuth(attendanceFrame);
     return;
   }
 
