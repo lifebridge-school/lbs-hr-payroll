@@ -733,7 +733,7 @@ function startAttendanceCamera() {
     // No qrbox is specified: html5-qrcode scans the FULL camera frame.
     // This avoids clipping the QR on phones and dense printed campus codes.
     const startPromise = attendanceQrScanner.start(
-      { facingMode: { ideal: "environment" } },
+      { facingMode: "environment" },
       {
         fps: 12,
         disableFlip: false
