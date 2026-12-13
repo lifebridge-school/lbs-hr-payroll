@@ -607,3 +607,325 @@ onAuthStateChanged(auth, async (user) => {
   }
 
 });
+
+
+/* =========================================================
+   LBSHR WEBSITE ATTENDANCE SCANNER
+   Added to the original app.js without changing Firebase
+   sign-in, staff verification, dashboard, or other services.
+   Camera runs on the LBSHR page; Apps Script handles the form.
+========================================================= */
+
+const LBS_ATTENDANCE_WEB_APP_URL =
+  "https://script.google.com/macros/s/AKfycbx7Y812hLH-Col6zizrfy7V8yuxtkA1WMa39OQ2E2cKqGLf4NDMvGwFSOwiE6BU3-rs/exec";
+
+let attendanceModal = null;
+let attendanceFrame = null;
+let attendanceBackendWindow = null;
+let attendanceQrScanner = null;
+let attendanceQrRunning = false;
+let attendanceQrStarting = false;
+let attendancePendingQrText = "";
+let attendanceOpenInProgress = false;
+
+// Load the QR library in advance so the dashboard click can start the
+// camera immediately, without a second click or an intervening download.
+const attendanceQrLibraryReady = (function () {
+  if (window.Html5Qrcode) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    let script = document.getElementById("lbsHtml5QrScript");
+    if (script) {
+      if (script.dataset.loaded === "true" || window.Html5Qrcode) return resolve();
+      script.addEventListener("load", resolve, { once: true });
+      script.addEventListener("error", () => reject(new Error("QR scanner library could not load.")), { once: true });
+      return;
+    }
+    script = document.createElement("script");
+    script.id = "lbsHtml5QrScript";
+    script.src = "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js";
+    script.onload = () => { script.dataset.loaded = "true"; resolve(); };
+    script.onerror = () => reject(new Error("QR scanner library could not load. Check your internet connection."));
+    document.head.append(script);
+  });
+})();
+attendanceQrLibraryReady.catch(error => console.error("LBS QR library preload failed:", error));
+
+function closeAttendanceScanner() {
+  const scanner = attendanceQrScanner;
+  attendanceQrScanner = null;
+  attendanceQrRunning = false;
+  attendanceQrStarting = false;
+  if (scanner) {
+    try {
+      const stopped = scanner.stop();
+      if (stopped && typeof stopped.then === "function") {
+        stopped.then(() => { try { scanner.clear(); } catch (_) {} }).catch(() => {});
+      } else {
+        try { scanner.clear(); } catch (_) {}
+      }
+    } catch (_) {
+      try { scanner.clear(); } catch (_) {}
+    }
+  }
+  if (attendanceModal) attendanceModal.remove();
+  attendanceModal = null;
+  attendanceFrame = null;
+  attendanceBackendWindow = null;
+  attendancePendingQrText = "";
+  attendanceOpenInProgress = false;
+  document.body.style.overflow = "";
+}
+
+function stopAttendanceCamera() {
+  const scanner = attendanceQrScanner;
+  if (!scanner) return Promise.resolve();
+  attendanceQrScanner = null;
+  attendanceQrRunning = false;
+  const stopButton = document.getElementById("lbsAttendanceStopCamera");
+  if (stopButton) stopButton.style.display = "none";
+  try {
+    return Promise.resolve(scanner.stop()).catch(() => {}).then(() => {
+      try { scanner.clear(); } catch (_) {}
+    });
+  } catch (_) {
+    try { scanner.clear(); } catch (_) {}
+    return Promise.resolve();
+  }
+}
+
+// This function is deliberately NOT async: scanner.start() is invoked
+// immediately in the original dashboard click gesture for mobile browsers.
+function startAttendanceCamera() {
+  if (attendanceQrStarting || attendanceQrRunning || !attendanceModal) return;
+  const status = document.getElementById("lbsAttendanceCameraStatus");
+  const reader = document.getElementById("lbsParentQrReader");
+  const retry = document.getElementById("lbsAttendanceRetryCamera");
+  const stopButton = document.getElementById("lbsAttendanceStopCamera");
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (status) status.textContent = "This browser does not allow camera access on this page. Please use the latest Safari or Chrome over HTTPS.";
+    if (retry) retry.style.display = "block";
+    return;
+  }
+  if (!window.Html5Qrcode) {
+    if (status) status.textContent = "Preparing the QR scanner. Please tap Retry Camera in a moment.";
+    if (retry) retry.style.display = "block";
+    attendanceQrLibraryReady.then(() => {
+      if (attendanceModal && retry) retry.style.display = "none";
+    }).catch(error => {
+      if (status) status.textContent = error.message || "QR scanner library could not load.";
+    });
+    return;
+  }
+
+  attendanceQrStarting = true;
+  if (status) status.textContent = "Opening camera…";
+  if (reader) reader.style.display = "block";
+
+  try {
+    attendanceQrScanner = new window.Html5Qrcode("lbsParentQrReader", {
+      verbose: false,
+      formatsToSupport: [window.Html5QrcodeSupportedFormats.QR_CODE]
+    });
+
+    // IMPORTANT: call start immediately, before awaiting anything else.
+    const startPromise = attendanceQrScanner.start(
+      { facingMode: "environment" },
+      {
+        fps: 12,
+        aspectRatio: 4 / 3,
+        qrbox: (viewfinderWidth, viewfinderHeight) => {
+          const side = Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.72);
+          return { width: Math.max(140, side), height: Math.max(140, side) };
+        }
+      },
+      decodedText => {
+        const qrText = String(decodedText || "").trim();
+        if (!qrText.startsWith("LBSATTEND|")) {
+          if (status) status.textContent = "This is not an LBS attendance QR code. Please try again.";
+          return;
+        }
+        attendancePendingQrText = qrText;
+        stopAttendanceCamera().then(() => {
+          if (attendanceBackendWindow) {
+            attendanceBackendWindow.postMessage({ type: "LBSHR_QR_SCANNED", qrText }, "*");
+            attendancePendingQrText = "";
+            if (status) status.textContent = "QR code scanned. Complete the attendance form below.";
+          } else if (status) {
+            status.textContent = "QR scanned. Finishing secure account connection…";
+          }
+        });
+      },
+      () => {}
+    );
+
+    startPromise.then(() => {
+      attendanceQrStarting = false;
+      attendanceQrRunning = true;
+      if (stopButton) stopButton.style.display = "block";
+      if (retry) retry.style.display = "none";
+      if (status) status.textContent = "Camera is active. Point it at the LBS attendance QR code.";
+    }).catch(error => {
+      attendanceQrStarting = false;
+      attendanceQrRunning = false;
+      attendanceQrScanner = null;
+      if (reader) reader.style.display = "none";
+      if (retry) retry.style.display = "block";
+      const detail = error && error.name ? `${error.name}: ${error.message || "Camera could not start."}` : String(error);
+      if (status) status.textContent = detail;
+      console.error("LBS attendance camera error:", error);
+    });
+  } catch (error) {
+    attendanceQrStarting = false;
+    attendanceQrScanner = null;
+    if (reader) reader.style.display = "none";
+    if (retry) retry.style.display = "block";
+    if (status) status.textContent = error.message || "Camera could not start.";
+    console.error("LBS attendance camera error:", error);
+  }
+}
+
+function showAttendanceScanner() {
+  if (attendanceOpenInProgress || attendanceModal) return;
+  if (!auth.currentUser) {
+    alert("Please sign in to your LBSHR account first.");
+    return;
+  }
+  attendanceOpenInProgress = true;
+
+  const overlay = document.createElement("div");
+  overlay.id = "lbsAttendanceModal";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", "LBS Staff Attendance Scanner");
+  overlay.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(15,25,20,.72);display:flex;align-items:center;justify-content:center;padding:10px;box-sizing:border-box";
+
+  const panel = document.createElement("div");
+  panel.style.cssText = "position:relative;width:min(100%,620px);height:min(94vh,900px);background:#f4f8f5;border-radius:16px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.28);display:flex;flex-direction:column";
+
+  const topbar = document.createElement("div");
+  topbar.style.cssText = "height:50px;flex:0 0 50px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#176b42;color:#fff;font:600 15px Arial,sans-serif;box-sizing:border-box";
+  const heading = document.createElement("span");
+  heading.textContent = "LBS Staff Attendance";
+  const closeButton = document.createElement("button");
+  closeButton.type = "button";
+  closeButton.textContent = "Close ✕";
+  closeButton.style.cssText = "border:0;border-radius:7px;padding:8px 11px;background:rgba(255,255,255,.16);color:#fff;font:600 13px Arial,sans-serif;cursor:pointer";
+  closeButton.addEventListener("click", closeAttendanceScanner);
+  topbar.append(heading, closeButton);
+
+  const cameraPanel = document.createElement("div");
+  cameraPanel.style.cssText = "flex:0 0 auto;padding:10px 14px;background:#f4f8f5;border-bottom:1px solid #dce7df";
+  const cameraTitle = document.createElement("div");
+  cameraTitle.textContent = "1. Scan the attendance QR code";
+  cameraTitle.style.cssText = "font:700 14px Arial,sans-serif;color:#105333;margin-bottom:7px";
+  const reader = document.createElement("div");
+  reader.id = "lbsParentQrReader";
+  reader.style.cssText = "display:none;width:100%;height:clamp(190px,34vh,290px);aspect-ratio:4/3;overflow:hidden;border-radius:10px;background:#111;position:relative";
+  const cameraStyles = document.createElement("style");
+  cameraStyles.textContent = "#lbsParentQrReader video{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}#lbsParentQrReader canvas{max-width:100%!important}";
+  cameraPanel.append(cameraTitle, reader);
+  const cameraStatus = document.createElement("div");
+  cameraStatus.id = "lbsAttendanceCameraStatus";
+  cameraStatus.textContent = "Opening camera…";
+  cameraStatus.style.cssText = "font:13px Arial,sans-serif;color:#52645a;background:#fff;border-radius:8px;padding:8px 10px;margin-top:7px";
+  const retryButton = document.createElement("button");
+  retryButton.id = "lbsAttendanceRetryCamera";
+  retryButton.type = "button";
+  retryButton.textContent = "Retry Camera";
+  retryButton.style.cssText = "display:none;width:100%;border:0;border-radius:9px;padding:9px;background:#176b42;color:#fff;font:700 14px Arial,sans-serif;cursor:pointer;margin-top:7px";
+  retryButton.addEventListener("click", startAttendanceCamera);
+  const stopButton = document.createElement("button");
+  stopButton.id = "lbsAttendanceStopCamera";
+  stopButton.type = "button";
+  stopButton.textContent = "Stop Camera";
+  stopButton.style.cssText = "display:none;width:100%;border:1px solid #dce7df;border-radius:9px;padding:8px;background:#edf5ef;color:#105333;font:700 13px Arial,sans-serif;cursor:pointer;margin-top:7px";
+  stopButton.addEventListener("click", stopAttendanceCamera);
+  cameraPanel.append(cameraStatus, retryButton, stopButton, cameraStyles);
+
+  const frame = document.createElement("iframe");
+  frame.title = "LBS attendance form";
+  frame.setAttribute("allow", "camera; microphone; autoplay");
+  frame.referrerPolicy = "no-referrer";
+  frame.style.cssText = "width:100%;min-height:260px;border:0;flex:1;background:#f4f8f5";
+  frame.src = LBS_ATTENDANCE_WEB_APP_URL;
+
+  panel.append(topbar, cameraPanel, frame);
+  overlay.append(panel);
+  overlay.addEventListener("click", event => {
+    if (event.target === overlay) closeAttendanceScanner();
+  });
+  document.addEventListener("keydown", function attendanceEscapeHandler(event) {
+    if (event.key === "Escape" && attendanceModal) {
+      closeAttendanceScanner();
+      document.removeEventListener("keydown", attendanceEscapeHandler);
+    }
+  });
+
+  attendanceModal = overlay;
+  attendanceFrame = frame;
+  document.body.append(overlay);
+  document.body.style.overflow = "hidden";
+  attendanceOpenInProgress = false;
+
+  // The same dashboard click opens the modal AND starts the camera.
+  // The QR library is preloaded so start() can be called in this gesture.
+  if (window.Html5Qrcode) {
+    startAttendanceCamera();
+  } else {
+    const status = document.getElementById("lbsAttendanceCameraStatus");
+    if (status) status.textContent = "Preparing camera…";
+    attendanceQrLibraryReady.then(() => {
+      if (attendanceModal) startAttendanceCamera();
+    }).catch(error => {
+      if (status) status.textContent = error.message || "QR scanner library could not load.";
+      const retry = document.getElementById("lbsAttendanceRetryCamera");
+      if (retry) retry.style.display = "block";
+    });
+  }
+}
+
+// Secure handoff: only accept messages from this modal's Apps Script frame.
+window.addEventListener("message", async event => {
+  if (!attendanceFrame || !attendanceModal || event.source !== attendanceFrame.contentWindow || !event.data || typeof event.data !== "object") return;
+  const host = (() => { try { return new URL(event.origin).hostname; } catch (_) { return ""; } })();
+  if (!(host === "script.google.com" || host.endsWith(".googleusercontent.com"))) return;
+
+  if (event.data.type === "LBS_ATTENDANCE_READY") {
+    try {
+      const user = auth.currentUser;
+      if (!user) throw new Error("Your LBSHR session has ended. Please sign in again.");
+      attendanceBackendWindow = event.source;
+      const idToken = await user.getIdToken();
+      if (!attendanceModal || !attendanceBackendWindow) return;
+      attendanceBackendWindow.postMessage({ type: "LBSHR_AUTH", idToken }, "*");
+      if (attendancePendingQrText) {
+        attendanceBackendWindow.postMessage({ type: "LBSHR_QR_SCANNED", qrText: attendancePendingQrText }, "*");
+        attendancePendingQrText = "";
+      }
+      const status = document.getElementById("lbsAttendanceCameraStatus");
+      if (status && !attendanceQrRunning) status.textContent = "LBSHR account connected. Camera is ready.";
+    } catch (error) {
+      console.error("Attendance authentication handoff failed:", error);
+      const status = document.getElementById("lbsAttendanceCameraStatus");
+      if (status) status.textContent = error.message || "Unable to verify your LBSHR account.";
+    }
+  }
+});
+
+// Match the actual dashboard tile ID in the original LBSHR index.html,
+// and also support the data-service attribute used by the newer markup.
+function handleLbsAttendanceTileClick(event) {
+  const target = event.target instanceof Element ? event.target.closest("#attendanceService, [data-service='attendance']") : null;
+  if (!target) return;
+  event.preventDefault();
+  event.stopPropagation();
+  showAttendanceScanner();
+}
+document.addEventListener("click", handleLbsAttendanceTileClick, true);
+document.addEventListener("keydown", event => {
+  if ((event.key === "Enter" || event.key === " ") && event.target instanceof Element && event.target.closest("#attendanceService")) {
+    event.preventDefault();
+    showAttendanceScanner();
+  }
+}, true);
