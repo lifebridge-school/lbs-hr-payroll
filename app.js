@@ -804,7 +804,7 @@ function setAttendanceCameraStatusSuccess(message) {
   status.textContent = message;
   status.classList.add("lbs-attendance-status-success");
   status.style.cssText =
-    "display:flex;align-items:center;gap:7px;font:700 13px Arial,sans-serif;" +
+    "display:block;font:700 13px Arial,sans-serif;" +
     "color:#176b42;background:#eaf7ee;border:1px solid #b8e0c4;" +
     "border-radius:8px;padding:9px;margin-top:8px";
 }
@@ -885,8 +885,9 @@ function showAttendanceScanner() {
     #lbsParentQrReader canvas{max-width:100%!important}
     #lbsAttendanceCameraStatus.lbs-attendance-status-success::before{
       content:"✓";display:inline-flex;align-items:center;justify-content:center;
-      flex:0 0 22px;width:22px;height:22px;border-radius:50%;
-      background:#176b42;color:#fff;font:700 14px Arial,sans-serif
+      width:18px;height:18px;margin-right:7px;border-radius:50%;
+      background:#176b42;color:#fff;font:700 12px Arial,sans-serif;
+      vertical-align:middle
     }
   `;
   cameraPanel.append(cameraTitle, startButton, reader, cameraStatus, stopButton, cameraStyle);
@@ -979,8 +980,9 @@ window.addEventListener("message", async event => {
 
     const status = document.getElementById("lbsAttendanceCameraStatus");
     if (status && !attendanceQrRunning) {
-      status.textContent =
-        "Your LBS HR & Payroll account is connected. Click the button to open the camera.";
+      setAttendanceCameraStatusSuccess(
+        "Your LBS HR & Payroll account is connected. Click the button to open the camera."
+      );
     }
 
     deliverAttendanceQrWhenReady();
