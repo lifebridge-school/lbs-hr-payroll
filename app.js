@@ -720,7 +720,13 @@ async function startAttendanceCamera() {
 
   try {
     if (reader) reader.style.display = "block";
-    if (status) status.textContent = "Requesting camera permission…";
+    if (status) {
+      status.classList.remove("lbs-attendance-status-success");
+      status.style.cssText =
+        "font:13px Arial,sans-serif;color:#52645a;background:#fff;" +
+        "border-radius:8px;padding:9px;margin-top:8px";
+      status.textContent = "Requesting camera permission…";
+    }
     await loadAttendanceQrLibrary();
 
     attendanceQrScanner = new window.Html5Qrcode(
@@ -755,9 +761,14 @@ async function startAttendanceCamera() {
         attendancePendingQrText = qrText;
         deliverAttendanceQrWhenReady();
 
-        if (status) status.textContent = attendanceBackendWindow
-          ? "QR code scanned. Complete the attendance form below."
-          : "QR code scanned. Connecting securely to LBS HR & Payroll…";
+        if (attendanceBackendWindow) {
+          setAttendanceCameraStatusSuccess(
+            "QR code scanned. Complete the attendance form below."
+          );
+        } else if (status) {
+          status.textContent =
+            "QR code scanned. Connecting securely to LBS HR & Payroll…";
+        }
       }
     );
 
@@ -786,6 +797,18 @@ async function startAttendanceCamera() {
   }
 }
 
+function setAttendanceCameraStatusSuccess(message) {
+  const status = document.getElementById("lbsAttendanceCameraStatus");
+  if (!status) return;
+
+  status.textContent = message;
+  status.classList.add("lbs-attendance-status-success");
+  status.style.cssText =
+    "display:flex;align-items:center;gap:7px;font:700 13px Arial,sans-serif;" +
+    "color:#176b42;background:#eaf7ee;border:1px solid #b8e0c4;" +
+    "border-radius:8px;padding:9px;margin-top:8px";
+}
+
 function deliverAttendanceQrWhenReady() {
   if (!attendancePendingQrText || !attendanceBackendWindow) return;
   const qrText = attendancePendingQrText;
@@ -794,9 +817,9 @@ function deliverAttendanceQrWhenReady() {
     { type: "LBS_HR_PAYROLL_QR_SCANNED", qrText },
     "*"
   );
-  const status = document.getElementById("lbsAttendanceCameraStatus");
-  if (status) status.textContent =
-    "QR code scanned. Complete the attendance form below.";
+  setAttendanceCameraStatusSuccess(
+    "QR code scanned. Complete the attendance form below."
+  );
 }
 
 function showAttendanceScanner() {
@@ -857,7 +880,15 @@ function showAttendanceScanner() {
   stopButton.style.cssText = "display:none;width:100%;border:1px solid #dce7df;border-radius:9px;padding:10px;background:#edf5ef;color:#105333;font:700 14px Arial,sans-serif;cursor:pointer;margin-top:8px";
   stopButton.addEventListener("click", stopAttendanceCamera);
   const cameraStyle = document.createElement("style");
-  cameraStyle.textContent = `#lbsParentQrReader video{width:100%!important;height:100%!important;object-fit:contain!important}#lbsParentQrReader canvas{max-width:100%!important}`;
+  cameraStyle.textContent = `
+    #lbsParentQrReader video{width:100%!important;height:100%!important;object-fit:contain!important}
+    #lbsParentQrReader canvas{max-width:100%!important}
+    #lbsAttendanceCameraStatus.lbs-attendance-status-success::before{
+      content:"✓";display:inline-flex;align-items:center;justify-content:center;
+      flex:0 0 22px;width:22px;height:22px;border-radius:50%;
+      background:#176b42;color:#fff;font:700 14px Arial,sans-serif
+    }
+  `;
   cameraPanel.append(cameraTitle, startButton, reader, cameraStatus, stopButton, cameraStyle);
 
   if (attendanceFrame) {
