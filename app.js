@@ -844,13 +844,15 @@ function showAttendanceScanner() {
   panel.style.cssText = "position:relative;width:min(100%,600px);height:min(94vh,900px);background:#f4f8f5;border-radius:16px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.28);display:flex;flex-direction:column";
 
   const topbar = document.createElement("div");
-  topbar.style.cssText = "height:52px;flex:0 0 52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#176b42;color:#fff;font:600 15px Arial,sans-serif;box-sizing:border-box";
+  topbar.className = "lbs-attendance-topbar";
+  topbar.style.cssText = "height:52px;min-height:52px;flex:0 0 52px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;background:#176b42;color:#fff;font:600 15px Arial,sans-serif;box-sizing:border-box;position:relative;z-index:20";
+
   const heading = document.createElement("span");
   heading.textContent = "LBS Staff Attendance Scanner";
   const closeButton = document.createElement("button");
   closeButton.type = "button";
   closeButton.textContent = "Close ✕";
-  closeButton.style.cssText = "border:0;border-radius:7px;padding:8px 11px;background:rgba(255,255,255,.16);color:#fff;font:600 13px Arial,sans-serif;cursor:pointer";
+  closeButton.style.cssText = "display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:76px;min-height:38px;white-space:nowrap;border:0;border-radius:7px;padding:8px 11px;background:rgba(255,255,255,.20);color:#fff;font:600 13px Arial,sans-serif;cursor:pointer;visibility:visible;opacity:1";
   closeButton.addEventListener("click", closeAttendanceScanner);
   topbar.append(heading, closeButton);
 
@@ -898,6 +900,44 @@ function showAttendanceScanner() {
   }
   panel.append(topbar, cameraPanel);
   if (attendanceFrame) panel.append(attendanceFrame);
+  // iOS Safari can report a changing viewport height as its browser bars appear.
+  // Keep the modal header and Close button inside the visible phone viewport.
+  const mobileModalStyle = document.createElement("style");
+  mobileModalStyle.textContent = `
+    @supports (height: 100dvh) {
+      @media (max-width: 640px) {
+        #lbsAttendanceModal {
+          align-items:flex-start!important;
+          justify-content:center!important;
+          padding:env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px)!important;
+        }
+        #lbsAttendanceModal > div {
+          width:100%!important;
+          height:calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))!important;
+          max-height:calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))!important;
+          min-height:0!important;
+          border-radius:0!important;
+        }
+      }
+    }
+    @media (max-width: 640px) {
+      #lbsAttendanceModal .lbs-attendance-topbar {
+        display:flex!important;
+        visibility:visible!important;
+        flex:0 0 56px!important;
+        min-height:56px!important;
+        height:56px!important;
+        padding-left:max(14px, env(safe-area-inset-left, 0px))!important;
+        padding-right:max(14px, env(safe-area-inset-right, 0px))!important;
+      }
+      #lbsAttendanceModal .lbs-attendance-topbar button {
+        display:inline-flex!important;
+        visibility:visible!important;
+        opacity:1!important;
+      }
+    }
+  `;
+  overlay.appendChild(mobileModalStyle);
   overlay.append(panel);
   overlay.addEventListener("click", event => { if (event.target === overlay) closeAttendanceScanner(); });
   document.addEventListener("keydown", handleAttendanceEscape);
