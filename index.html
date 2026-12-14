@@ -140,10 +140,8 @@
             <a
               class="service-item"
               data-service="attendance"
-              href="https://docs.google.com/forms/d/e/1FAIpQLScooHv1aH5rued1WrUhkRKEmWAR_CxDCiAg8HKTVMi31zV44w/viewform?usp=sharing&amp;ouid=114541365132065716884"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Open staff check-in and check-out form"
+              href="#attendance"
+              aria-label="Open staff check-in and check-out scanner"
             >
               <svg viewBox="0 0 48 48" aria-hidden="true">
                 <path d="M7 17V9h8M33 9h8v8M41 31v8h-8M15 39H7v-8"
@@ -187,8 +185,8 @@
             </button>
 
             <!-- KPI REQUEST -->
-            <button type="button" class="service-item coming-soon"
-              data-service="kpi" disabled>
+            <button type="button" class="service-item"
+              data-service="kpi">
               <svg viewBox="0 0 48 48" aria-hidden="true">
                 <path d="M8 40V8M8 40h33" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
                 <rect x="14" y="25" width="6" height="15" rx="1.5" fill="currentColor" opacity=".65"/>
@@ -198,7 +196,7 @@
                 <path d="M32 7h5v5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
               <p>Request KPI</p>
-              <span class="coming-soon-label">Coming Soon</span>
+              <span class="coming-soon-label">Open KPI Center</span>
             </button>
 
             <!-- LEAVE REQUEST -->
@@ -245,7 +243,19 @@
 
       </section>
 
+
     </div>
+
+      <!-- ATTENDANCE SCANNER MODAL: loads the existing Apps Script scanner -->
+      <section id="attendanceModal" class="attendance-modal" hidden aria-label="Staff attendance scanner">
+        <div class="attendance-modal-panel">
+          <div class="attendance-modal-header">
+            <strong>LBS Staff Attendance</strong>
+            <button type="button" id="closeAttendanceBtn" class="attendance-close-btn" aria-label="Close attendance">Close</button>
+          </div>
+          <iframe id="attendanceFrame" title="LBS staff attendance scanner" allow="camera; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        </div>
+      </section>
   </main>
 
   <!-- FIREBASE APPLICATION -->
