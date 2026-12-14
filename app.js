@@ -705,61 +705,110 @@ async function stopAttendanceCamera() {
 
 async function startAttendanceCamera() {
   if (attendanceQrStarting || attendanceQrRunning) return;
-  if (!attendanceAccountConnected || !attendanceBackendWindow) {
-    const status = document.getElementById("lbsAttendanceCameraStatus");
-    if (status) status.textContent = "Please wait while your account connects securely. The camera will open automatically.";
-    attendanceOpenRequested = true;
-    return;
-  }
+
+  // Camera access must be initiated by the staff member's direct button click.
+  // Account verification remains mandatory before a scanned QR is submitted.
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     const status = document.getElementById("lbsAttendanceCameraStatus");
-    if (status) status.textContent = "This browser does not provide camera access. Please use the latest Safari or Chrome over HTTPS.";
+    if (status) {
+      status.textContent =
+        "Camera access is unavailable. Please use the published HTTPS website in the latest Safari or Chrome.";
+    }
     return;
   }
+
   attendanceQrStarting = true;
   const status = document.getElementById("lbsAttendanceCameraStatus");
   const reader = document.getElementById("lbsParentQrReader");
+
   try {
     if (reader) reader.style.display = "block";
-    if (status) status.textContent = "Starting camera…";
+    if (status) status.textContent = "Starting camera… Please allow camera access if asked.";
+
     await loadAttendanceQrLibrary();
-    attendanceQrScanner = new window.Html5Qrcode("lbsParentQrReader", { verbose: false });
+
+    attendanceQrScanner = new window.Html5Qrcode(
+      "lbsParentQrReader",
+      { verbose: false }
+    );
+
     await attendanceQrScanner.start(
       { facingMode: "environment" },
       {
         fps: 12,
         aspectRatio: 4 / 3,
         qrbox: (viewfinderWidth, viewfinderHeight) => {
-          const available = Math.min(viewfinderWidth, viewfinderHeight);
-          const size = Math.max(140, Math.floor(available * 0.78));
-          return { width: size, height: size };
+          const size = Math.floor(
+            Math.min(viewfinderWidth, viewfinderHeight) * 0.78
+          );
+          return {
+            width: Math.max(140, size),
+            height: Math.max(140, size)
+          };
         },
         disableFlip: false
       },
       async decodedText => {
         const qrText = String(decodedText || "").trim();
+
         if (!qrText.startsWith("LBSATTEND|")) {
-          if (status) status.textContent = "This is not an LBS attendance QR code. Try again.";
+          if (status) {
+            status.textContent =
+              "This is not an LBS attendance QR code. Please try again.";
+          }
           return;
         }
+
+        // Do not send attendance data until the signed-in account is verified.
+        if (!attendanceAccountConnected || !attendanceBackendWindow) {
+          if (status) {
+            status.textContent =
+              "Camera is working. Please wait for your account connection, then scan again.";
+          }
+          return;
+        }
+
         await stopAttendanceCamera();
-        if (attendanceBackendWindow) {
-          attendanceBackendWindow.postMessage({ type: "LBS HR & Payroll_QR_SCANNED", qrText }, "*");
-          if (status) status.textContent = "QR code scanned. Complete the attendance form below.";
+
+        attendanceBackendWindow.postMessage(
+          { type: "LBS HR & Payroll_QR_SCANNED", qrText },
+          "*"
+        );
+
+        if (status) {
+          status.textContent =
+            "QR code scanned. Complete the attendance form below.";
         }
       }
     );
+
     attendanceQrRunning = true;
+
     const start = document.getElementById("lbsAttendanceStartCamera");
     const stop = document.getElementById("lbsAttendanceStopCamera");
     if (start) start.style.display = "none";
     if (stop) stop.style.display = "block";
-    if (status) status.textContent = "Your camera is ready. Please scan the QR code.";
+
+    if (status) {
+      status.textContent = attendanceAccountConnected
+        ? "Camera ready. Scan your attendance QR code."
+        : "Camera ready. Your account is still connecting; please wait before scanning.";
+    }
   } catch (error) {
     console.error("LBS attendance camera error:", error);
-    const detail = error && error.name ? `${error.name}: ${error.message || "Camera could not start."}` : (error.message || String(error));
+
+    const detail = error && error.name
+      ? `${error.name}: ${error.message || "Camera could not start."}`
+      : (error.message || String(error));
+
     if (status) status.textContent = detail;
     if (reader) reader.style.display = "none";
+
+    if (attendanceQrScanner) {
+      try { attendanceQrScanner.clear(); } catch (_) {}
+    }
+    attendanceQrScanner = null;
+    attendanceQrRunning = false;
   } finally {
     attendanceQrStarting = false;
   }
@@ -805,9 +854,18 @@ function showAttendanceScanner() {
   const reader = document.createElement("div");
   reader.id = "lbsParentQrReader";
   reader.style.cssText = "display:none;width:100%;height:clamp(220px,38vh,340px);overflow:hidden;border-radius:10px;background:#111;position:relative";
+  const startButton = document.createElement("button");
+  startButton.id = "lbsAttendanceStartCamera";
+  startButton.type = "button";
+  startButton.textContent = "Start Camera";
+  startButton.style.cssText = "display:block;width:100%;border:0;border-radius:9px;padding:12px;background:#176b42;color:#fff;font:700 14px Arial,sans-serif;cursor:pointer;margin-top:8px";
+  startButton.addEventListener("click", startAttendanceCamera);
+
   const cameraStatus = document.createElement("div");
   cameraStatus.id = "lbsAttendanceCameraStatus";
-  cameraStatus.textContent = attendanceAccountConnected ? "Your account is connected. Opening camera…" : "Please wait while your account connects securely. The camera will open automatically.";
+  cameraStatus.textContent = attendanceAccountConnected
+    ? "Your account is connected. Click Start Camera."
+    : "Please wait for your account connection, then click Start Camera.";
   cameraStatus.style.cssText = "font:13px Arial,sans-serif;color:#52645a;background:#fff;border-radius:8px;padding:9px;margin-top:8px";
   const stopButton = document.createElement("button");
   stopButton.id = "lbsAttendanceStopCamera";
@@ -817,7 +875,14 @@ function showAttendanceScanner() {
   stopButton.addEventListener("click", stopAttendanceCamera);
   const cameraStyle = document.createElement("style");
   cameraStyle.textContent = `#lbsParentQrReader video{width:100%!important;height:100%!important;object-fit:contain!important}#lbsParentQrReader canvas{max-width:100%!important}`;
-  cameraPanel.append(cameraTitle, reader, cameraStatus, stopButton, cameraStyle);
+  cameraPanel.append(
+    cameraTitle,
+    startButton,
+    reader,
+    cameraStatus,
+    stopButton,
+    cameraStyle
+  );
 
   if (attendanceFrame) {
     attendanceFrame.removeAttribute("aria-hidden");
@@ -833,11 +898,15 @@ function showAttendanceScanner() {
   document.body.style.overflow = "hidden";
   attendanceOpening = false;
 
-  if (attendanceAccountConnected) {
-    attendanceOpenRequested = false;
-    startAttendanceCamera();
-  } else {
-    attendanceOpenRequested = true;
+  // Do not start the camera automatically. Browsers are more reliable when
+  // camera permission is requested from a direct user click on Start Camera.
+  attendanceOpenRequested = false;
+
+  const status = document.getElementById("lbsAttendanceCameraStatus");
+  if (status) {
+    status.textContent = attendanceAccountConnected
+      ? "Your account is connected. Click Start Camera."
+      : "Please wait for your account connection, then click Start Camera.";
   }
 }
 
@@ -894,12 +963,15 @@ window.addEventListener("message", async event => {
   if (event.data.type === "LBS_ATTENDANCE_VERIFIED") {
     attendanceAccountConnected = true;
     attendanceConnectionStarting = false;
+
     const status = document.getElementById("lbsAttendanceCameraStatus");
-    if (status) status.textContent = "Your account is connected. Opening camera…";
-    if (attendanceModal && attendanceOpenRequested) {
-      attendanceOpenRequested = false;
-      startAttendanceCamera();
+    if (status) {
+      status.textContent = attendanceQrRunning
+        ? "Your account is connected. Scan your attendance QR code."
+        : "Your account is connected. Click Start Camera.";
     }
+
+    attendanceOpenRequested = false;
     return;
   }
 
