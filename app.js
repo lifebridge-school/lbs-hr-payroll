@@ -997,12 +997,14 @@ const LBS_KPI_PORTAL_URL =
 
 let kpiModal = null;
 let kpiFrame = null;
+let kpiBackendWindow = null;
 let kpiOpening = false;
 
 function closeKpiPortal() {
   if (kpiModal) kpiModal.remove();
   kpiModal = null;
   kpiFrame = null;
+  kpiBackendWindow = null;
   kpiOpening = false;
   document.body.style.overflow = "";
   document.removeEventListener("keydown", handleKpiEscape);
@@ -1099,18 +1101,23 @@ window.addEventListener("message", async event => {
     host === "script.googleusercontent.com" ||
     host.endsWith(".googleusercontent.com");
 
+  // Apps Script may display the HTML portal inside a nested Google-hosted
+  // frame. In that case the READY message source is not the outer iframe
+  // element's contentWindow. Accept only Google-hosted origins and reply to
+  // the exact window that sent the READY message.
   if (!isGoogleAppsScriptOrigin ||
-      event.source !== kpiFrame.contentWindow ||
       event.data.type !== "LBS_KPI_READY") return;
+
+  kpiBackendWindow = event.source;
 
   try {
     const user = auth.currentUser;
     if (!user) throw new Error("Your LBS HR & Payroll session has ended. Please sign in again.");
 
     const idToken = await user.getIdToken();
-    if (!kpiFrame || !kpiFrame.contentWindow) return;
+    if (!kpiBackendWindow || !kpiFrame) return;
 
-    kpiFrame.contentWindow.postMessage(
+    kpiBackendWindow.postMessage(
       { type: "LBS_KPI_AUTH", idToken },
       event.origin
     );
