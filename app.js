@@ -720,13 +720,7 @@ async function startAttendanceCamera() {
 
   try {
     if (reader) reader.style.display = "block";
-    if (status) {
-      status.classList.remove("lbs-attendance-status-success");
-      status.style.cssText =
-        "font:13px Arial,sans-serif;color:#52645a;background:#fff;" +
-        "border-radius:8px;padding:9px;margin-top:8px";
-      status.textContent = "Requesting camera permission…";
-    }
+    if (status) status.textContent = "Requesting camera permission…";
     await loadAttendanceQrLibrary();
 
     attendanceQrScanner = new window.Html5Qrcode(
@@ -761,14 +755,9 @@ async function startAttendanceCamera() {
         attendancePendingQrText = qrText;
         deliverAttendanceQrWhenReady();
 
-        if (attendanceBackendWindow) {
-          setAttendanceCameraStatusSuccess(
-            "QR code scanned. Complete the attendance form below."
-          );
-        } else if (status) {
-          status.textContent =
-            "QR code scanned. Connecting securely to LBS HR & Payroll…";
-        }
+        if (status) status.textContent = attendanceBackendWindow
+          ? "QR code scanned. Complete the attendance form below."
+          : "QR code scanned. Connecting securely to LBS HR & Payroll…";
       }
     );
 
@@ -797,18 +786,6 @@ async function startAttendanceCamera() {
   }
 }
 
-function setAttendanceCameraStatusSuccess(message) {
-  const status = document.getElementById("lbsAttendanceCameraStatus");
-  if (!status) return;
-
-  status.textContent = message;
-  status.classList.add("lbs-attendance-status-success");
-  status.style.cssText =
-    "display:block;font:700 13px Arial,sans-serif;" +
-    "color:#176b42;background:#eaf7ee;border:1px solid #b8e0c4;" +
-    "border-radius:8px;padding:9px;margin-top:8px";
-}
-
 function deliverAttendanceQrWhenReady() {
   if (!attendancePendingQrText || !attendanceBackendWindow) return;
   const qrText = attendancePendingQrText;
@@ -817,9 +794,9 @@ function deliverAttendanceQrWhenReady() {
     { type: "LBS_HR_PAYROLL_QR_SCANNED", qrText },
     "*"
   );
-  setAttendanceCameraStatusSuccess(
-    "QR code scanned. Complete the attendance form below."
-  );
+  const status = document.getElementById("lbsAttendanceCameraStatus");
+  if (status) status.textContent =
+    "QR code scanned. Complete the attendance form below.";
 }
 
 function showAttendanceScanner() {
@@ -844,15 +821,13 @@ function showAttendanceScanner() {
   panel.style.cssText = "position:relative;width:min(100%,600px);height:min(94vh,900px);background:#f4f8f5;border-radius:16px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.28);display:flex;flex-direction:column";
 
   const topbar = document.createElement("div");
-  topbar.className = "lbs-attendance-topbar";
-  topbar.style.cssText = "height:52px;min-height:52px;flex:0 0 52px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;background:#176b42;color:#fff;font:600 15px Arial,sans-serif;box-sizing:border-box;position:relative;z-index:20";
-
+  topbar.style.cssText = "height:52px;flex:0 0 52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#176b42;color:#fff;font:600 15px Arial,sans-serif;box-sizing:border-box";
   const heading = document.createElement("span");
-  heading.textContent = "LBS Staff Attendance Scanner";
+  heading.textContent = "LBS HR & Payroll";
   const closeButton = document.createElement("button");
   closeButton.type = "button";
   closeButton.textContent = "Close ✕";
-  closeButton.style.cssText = "display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:76px;min-height:38px;white-space:nowrap;border:0;border-radius:7px;padding:8px 11px;background:rgba(255,255,255,.20);color:#fff;font:600 13px Arial,sans-serif;cursor:pointer;visibility:visible;opacity:1";
+  closeButton.style.cssText = "border:0;border-radius:7px;padding:8px 11px;background:rgba(255,255,255,.16);color:#fff;font:600 13px Arial,sans-serif;cursor:pointer";
   closeButton.addEventListener("click", closeAttendanceScanner);
   topbar.append(heading, closeButton);
 
@@ -882,16 +857,7 @@ function showAttendanceScanner() {
   stopButton.style.cssText = "display:none;width:100%;border:1px solid #dce7df;border-radius:9px;padding:10px;background:#edf5ef;color:#105333;font:700 14px Arial,sans-serif;cursor:pointer;margin-top:8px";
   stopButton.addEventListener("click", stopAttendanceCamera);
   const cameraStyle = document.createElement("style");
-  cameraStyle.textContent = `
-    #lbsParentQrReader video{width:100%!important;height:100%!important;object-fit:contain!important}
-    #lbsParentQrReader canvas{max-width:100%!important}
-    #lbsAttendanceCameraStatus.lbs-attendance-status-success::before{
-      content:"✓";display:inline-flex;align-items:center;justify-content:center;
-      width:18px;height:18px;margin-right:7px;border-radius:50%;
-      background:#176b42;color:#fff;font:700 12px Arial,sans-serif;
-      vertical-align:middle
-    }
-  `;
+  cameraStyle.textContent = `#lbsParentQrReader video{width:100%!important;height:100%!important;object-fit:contain!important}#lbsParentQrReader canvas{max-width:100%!important}`;
   cameraPanel.append(cameraTitle, startButton, reader, cameraStatus, stopButton, cameraStyle);
 
   if (attendanceFrame) {
@@ -900,44 +866,6 @@ function showAttendanceScanner() {
   }
   panel.append(topbar, cameraPanel);
   if (attendanceFrame) panel.append(attendanceFrame);
-  // iOS Safari can report a changing viewport height as its browser bars appear.
-  // Keep the modal header and Close button inside the visible phone viewport.
-  const mobileModalStyle = document.createElement("style");
-  mobileModalStyle.textContent = `
-    @supports (height: 100dvh) {
-      @media (max-width: 640px) {
-        #lbsAttendanceModal {
-          align-items:flex-start!important;
-          justify-content:center!important;
-          padding:env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px)!important;
-        }
-        #lbsAttendanceModal > div {
-          width:100%!important;
-          height:calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))!important;
-          max-height:calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))!important;
-          min-height:0!important;
-          border-radius:0!important;
-        }
-      }
-    }
-    @media (max-width: 640px) {
-      #lbsAttendanceModal .lbs-attendance-topbar {
-        display:flex!important;
-        visibility:visible!important;
-        flex:0 0 56px!important;
-        min-height:56px!important;
-        height:56px!important;
-        padding-left:max(14px, env(safe-area-inset-left, 0px))!important;
-        padding-right:max(14px, env(safe-area-inset-right, 0px))!important;
-      }
-      #lbsAttendanceModal .lbs-attendance-topbar button {
-        display:inline-flex!important;
-        visibility:visible!important;
-        opacity:1!important;
-      }
-    }
-  `;
-  overlay.appendChild(mobileModalStyle);
   overlay.append(panel);
   overlay.addEventListener("click", event => { if (event.target === overlay) closeAttendanceScanner(); });
   document.addEventListener("keydown", handleAttendanceEscape);
@@ -1020,9 +948,8 @@ window.addEventListener("message", async event => {
 
     const status = document.getElementById("lbsAttendanceCameraStatus");
     if (status && !attendanceQrRunning) {
-      setAttendanceCameraStatusSuccess(
-        "Your LBS HR & Payroll account is connected. Click the button to open the camera."
-      );
+      status.textContent =
+        "Your LBS HR & Payroll account is connected. Click the button to open the camera.";
     }
 
     deliverAttendanceQrWhenReady();
@@ -1057,3 +984,157 @@ document.addEventListener("click", event => {
 
 // Begin the connection immediately when an already signed-in staff dashboard loads.
 if (auth.currentUser) ensureAttendancePreconnection(auth.currentUser);
+
+
+/* ==========================================
+   LBS KPI CENTER
+   Opens the Apps Script KPI portal inside the
+   signed-in LBS HR & Payroll dashboard.
+========================================== */
+
+const LBS_KPI_PORTAL_URL =
+  "https://script.google.com/macros/s/AKfycbyVDisIlR8jfOuu5grPE7ngrUxDmARsbxEB5drZQyYrb7nkhKIqSO30GbSXYtHUeUTF/exec?view=portal";
+
+let kpiModal = null;
+let kpiFrame = null;
+let kpiOpening = false;
+
+function closeKpiPortal() {
+  if (kpiModal) kpiModal.remove();
+  kpiModal = null;
+  kpiFrame = null;
+  kpiOpening = false;
+  document.body.style.overflow = "";
+  document.removeEventListener("keydown", handleKpiEscape);
+}
+
+function handleKpiEscape(event) {
+  if (event.key === "Escape" && kpiModal) {
+    closeKpiPortal();
+  }
+}
+
+function openKpiPortal() {
+  if (kpiOpening || kpiModal) return;
+
+  if (!auth.currentUser) {
+    alert("Please sign in to LBS HR & Payroll first.");
+    return;
+  }
+
+  kpiOpening = true;
+
+  const overlay = document.createElement("div");
+  overlay.id = "lbsKpiModal";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", "LBS KPI Center");
+  overlay.style.cssText =
+    "position:fixed;inset:0;z-index:100000;background:rgba(15,25,20,.72);" +
+    "display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box";
+
+  const panel = document.createElement("div");
+  panel.style.cssText =
+    "position:relative;width:min(100%,760px);height:min(94vh,950px);" +
+    "background:#f4f8f5;border-radius:16px;overflow:hidden;" +
+    "box-shadow:0 18px 60px rgba(0,0,0,.28);display:flex;flex-direction:column";
+
+  const topbar = document.createElement("div");
+  topbar.style.cssText =
+    "height:52px;flex:0 0 52px;display:flex;align-items:center;" +
+    "justify-content:space-between;padding:0 14px;background:#176b42;color:#fff;" +
+    "font:600 15px Arial,sans-serif;box-sizing:border-box";
+
+  const heading = document.createElement("span");
+  heading.textContent = "LBS KPI Center";
+
+  const closeButton = document.createElement("button");
+  closeButton.type = "button";
+  closeButton.textContent = "Close ✕";
+  closeButton.setAttribute("aria-label", "Close KPI Center");
+  closeButton.style.cssText =
+    "border:0;border-radius:7px;padding:8px 11px;background:rgba(255,255,255,.16);" +
+    "color:#fff;font:600 13px Arial,sans-serif;cursor:pointer";
+  closeButton.addEventListener("click", closeKpiPortal);
+
+  topbar.append(heading, closeButton);
+
+  const frame = document.createElement("iframe");
+  frame.id = "lbsKpiPortalFrame";
+  frame.title = "LBS KPI Center";
+  frame.src = LBS_KPI_PORTAL_URL;
+  frame.setAttribute("allow", "camera");
+  frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+  frame.style.cssText =
+    "width:100%;height:100%;min-height:0;border:0;flex:1;background:#f4f8f5";
+
+  kpiFrame = frame;
+  panel.append(topbar, frame);
+  overlay.append(panel);
+
+  overlay.addEventListener("click", event => {
+    if (event.target === overlay) closeKpiPortal();
+  });
+
+  document.addEventListener("keydown", handleKpiEscape);
+  kpiModal = overlay;
+  document.body.append(overlay);
+  document.body.style.overflow = "hidden";
+  kpiOpening = false;
+}
+
+/* Receive the portal-ready message and pass the signed-in Firebase token.
+   The KPI backend independently verifies this token before showing any data. */
+window.addEventListener("message", async event => {
+  if (!kpiFrame || !event.source || !event.data ||
+      typeof event.data !== "object") return;
+
+  const host = (() => {
+    try { return new URL(event.origin).hostname; }
+    catch (_) { return ""; }
+  })();
+
+  const isGoogleAppsScriptOrigin =
+    host === "script.google.com" ||
+    host === "script.googleusercontent.com" ||
+    host.endsWith(".googleusercontent.com");
+
+  if (!isGoogleAppsScriptOrigin ||
+      event.source !== kpiFrame.contentWindow ||
+      event.data.type !== "LBS_KPI_READY") return;
+
+  try {
+    const user = auth.currentUser;
+    if (!user) throw new Error("Your LBS HR & Payroll session has ended. Please sign in again.");
+
+    const idToken = await user.getIdToken();
+    if (!kpiFrame || !kpiFrame.contentWindow) return;
+
+    kpiFrame.contentWindow.postMessage(
+      { type: "LBS_KPI_AUTH", idToken },
+      event.origin
+    );
+  } catch (error) {
+    console.error("LBS KPI authentication handoff failed:", error);
+    const frame = kpiFrame;
+    if (frame) {
+      const message = document.createElement("div");
+      message.textContent =
+        error.message || "Unable to connect your LBS account to KPI Center.";
+      message.style.cssText =
+        "padding:16px;color:#a12622;background:#fff0ef;font:14px Arial,sans-serif";
+      frame.insertAdjacentElement("beforebegin", message);
+    }
+  }
+});
+
+/* Open KPI Center from the Request KPI dashboard tile. */
+document.addEventListener("click", event => {
+  const kpiLink = event.target instanceof Element
+    ? event.target.closest('[data-service="kpi"]')
+    : null;
+  if (!kpiLink) return;
+  event.preventDefault();
+  openKpiPortal();
+});
+
