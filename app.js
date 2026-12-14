@@ -846,7 +846,7 @@ function showAttendanceScanner() {
   const topbar = document.createElement("div");
   topbar.style.cssText = "height:52px;flex:0 0 52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#176b42;color:#fff;font:600 15px Arial,sans-serif;box-sizing:border-box";
   const heading = document.createElement("span");
-  heading.textContent = "LBS HR & Payroll";
+  heading.textContent = "LBS Staff Attendance Scanner";
   const closeButton = document.createElement("button");
   closeButton.type = "button";
   closeButton.textContent = "Close ✕";
