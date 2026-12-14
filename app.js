@@ -371,7 +371,7 @@ function updateDashboardGreeting(account = null) {
       ? (account.name || "Staff Member")
       : (profileNameElement?.textContent || "Staff Member");
     // LBS staff are addressed by their family/last name.
-    // Master Sheet names are expected in the format: Family name Given name.
+    // Master Sheet names are expected in the format: Last name Given name.
     const nameParts = fullName.trim().split(/\s+/).filter(Boolean);
     const lastName = nameParts.length > 1
       ? nameParts[nameParts.length - 1]
@@ -770,7 +770,7 @@ function showAttendanceScanner() {
   attendanceOpening = true;
   if (!auth.currentUser) {
     attendanceOpening = false;
-    alert("Please sign in to your LBSHR account first.");
+    alert("Please sign in to your account first.");
     return;
   }
 
@@ -807,7 +807,7 @@ function showAttendanceScanner() {
   reader.style.cssText = "display:none;width:100%;height:clamp(220px,38vh,340px);overflow:hidden;border-radius:10px;background:#111;position:relative";
   const cameraStatus = document.createElement("div");
   cameraStatus.id = "lbsAttendanceCameraStatus";
-  cameraStatus.textContent = attendanceAccountConnected ? "Your LBSHR account is connected. Opening camera…" : "Please wait while your LBSHR account connects securely. The camera will open automatically.";
+  cameraStatus.textContent = attendanceAccountConnected ? "Your account is connected. Opening camera…" : "Please wait while your account connects securely. The camera will open automatically.";
   cameraStatus.style.cssText = "font:13px Arial,sans-serif;color:#52645a;background:#fff;border-radius:8px;padding:9px;margin-top:8px";
   const stopButton = document.createElement("button");
   stopButton.id = "lbsAttendanceStopCamera";
