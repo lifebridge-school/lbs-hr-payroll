@@ -276,7 +276,7 @@ async function verifyUserAccess(user) {
         staff.staffId !== account.staffId
       ) {
         throw new Error(
-          "Your staff status is not Active. Please contact an LBS administrator."
+          "Your status is not Active. Please contact an LBS administrator."
         );
       }
 
