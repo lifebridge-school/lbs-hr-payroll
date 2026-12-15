@@ -826,7 +826,7 @@ function showAttendanceScanner() {
   heading.textContent = "LBS HR & Payroll";
   const closeButton = document.createElement("button");
   closeButton.type = "button";
-  closeButton.textContent = "Close ✕";
+  closeButton.textContent = "Close  ✕";
   closeButton.style.cssText = "border:0;border-radius:7px;padding:8px 11px;background:rgba(255,255,255,.16);color:#fff;font:600 13px Arial,sans-serif;cursor:pointer";
   closeButton.addEventListener("click", closeAttendanceScanner);
   topbar.append(heading, closeButton);
@@ -1033,19 +1033,19 @@ function openKpiPortal() {
   overlay.setAttribute("aria-label", "LBS KPI Center");
   overlay.style.cssText =
     "position:fixed;inset:0;z-index:100000;background:rgba(15,25,20,.72);" +
-    "display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box";
+    "display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box";
 
   const panel = document.createElement("div");
   panel.style.cssText =
-    "position:relative;width:min(100%,760px);height:min(94vh,950px);" +
-    "background:#f4f8f5;border-radius:16px;overflow:hidden;" +
+    "position:relative;width:min(100%,760px);height:min(94vh,950px);height:min(94dvh,950px);" +
+    "background:#f4f8f5;border-radius:18px;overflow:hidden;" +
     "box-shadow:0 18px 60px rgba(0,0,0,.28);display:flex;flex-direction:column";
 
   const topbar = document.createElement("div");
   topbar.style.cssText =
-    "height:52px;flex:0 0 52px;display:flex;align-items:center;" +
-    "justify-content:space-between;padding:0 14px;background:#176b42;color:#fff;" +
-    "font:600 15px Arial,sans-serif;box-sizing:border-box";
+    "height:58px;min-height:58px;flex:0 0 58px;display:flex;align-items:center;" +
+    "justify-content:space-between;gap:10px;padding:0 18px;background:linear-gradient(110deg,#e8f7ee 0%,#d4eee0 100%);color:#123d2b;" +
+    "font:700 16px Arial,sans-serif;box-sizing:border-box;border-bottom:1px solid #c5e3d1";
 
   const heading = document.createElement("span");
   heading.textContent = "LBS KPI Center";
@@ -1055,8 +1055,10 @@ function openKpiPortal() {
   closeButton.textContent = "Close ✕";
   closeButton.setAttribute("aria-label", "Close KPI Center");
   closeButton.style.cssText =
-    "border:0;border-radius:7px;padding:8px 11px;background:rgba(255,255,255,.16);" +
-    "color:#fff;font:600 13px Arial,sans-serif;cursor:pointer";
+    "flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;" +
+    "border:0;border-radius:999px;padding:8px 13px;background:#c9232b;color:#fff;" +
+    "font:700 13px Arial,sans-serif;line-height:1.15;white-space:nowrap;cursor:pointer;" +
+    "box-shadow:0 2px 6px rgba(140,20,25,.22)";
   closeButton.addEventListener("click", closeKpiPortal);
 
   topbar.append(heading, closeButton);
@@ -1073,6 +1075,21 @@ function openKpiPortal() {
   kpiFrame = frame;
   panel.append(topbar, frame);
   overlay.append(panel);
+
+  // Compact, thumb-friendly modal header for phones.
+  if (window.matchMedia("(max-width: 600px)").matches) {
+    overlay.style.padding = "5px";
+    panel.style.width = "100%";
+    panel.style.height = "calc(100dvh - 10px)";
+    panel.style.borderRadius = "14px";
+    topbar.style.height = "52px";
+    topbar.style.minHeight = "52px";
+    topbar.style.flexBasis = "52px";
+    topbar.style.padding = "0 12px";
+    topbar.style.fontSize = "14px";
+    closeButton.style.padding = "7px 10px";
+    closeButton.style.fontSize = "12px";
+  }
 
   overlay.addEventListener("click", event => {
     if (event.target === overlay) closeKpiPortal();
