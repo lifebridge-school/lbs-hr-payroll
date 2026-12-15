@@ -1198,11 +1198,11 @@ function openKpiPortal() {
   kpiOpening = false;
 }
 
-/* Receive the portal-ready message and pass the signed-in Firebase token.
-   The KPI backend independently verifies this token before showing any data. */
+/* Secure token handoff for the teacher KPI portal and the separate
+   Super Admin approval page. The manager page uses its own READY message
+   so the two iframe connections cannot be confused. */
 window.addEventListener("message", async event => {
-  if ((!kpiFrame && !kpiManagerFrame) || !event.source || !event.data ||
-      typeof event.data !== "object") return;
+  if (!event.source || !event.data || typeof event.data !== "object") return;
 
   const host = (() => {
     try { return new URL(event.origin).hostname; }
@@ -1214,35 +1214,37 @@ window.addEventListener("message", async event => {
     host === "script.googleusercontent.com" ||
     host.endsWith(".googleusercontent.com");
 
-  // Apps Script may display the HTML portal inside a nested Google-hosted
-  // frame. In that case the READY message source is not the outer iframe
-  // element's contentWindow. Accept only Google-hosted origins and reply to
-  // the exact window that sent the READY message.
-  if (!isGoogleAppsScriptOrigin ||
-      event.data.type !== "LBS_KPI_READY") return;
+  if (!isGoogleAppsScriptOrigin) return;
 
-  const isManagerReady = !!kpiManagerFrame && event.data.type === "LBS_KPI_READY";
-  const isPortalReady = !!kpiFrame && event.data.type === "LBS_KPI_READY";
+  const isManagerReady =
+    !!kpiManagerFrame && event.data.type === "LBS_KPI_MANAGER_READY";
+  const isPortalReady =
+    !!kpiFrame && event.data.type === "LBS_KPI_READY";
+
   if (!isManagerReady && !isPortalReady) return;
 
   if (isManagerReady) kpiManagerBackendWindow = event.source;
-  else kpiBackendWindow = event.source;
+  if (isPortalReady) kpiBackendWindow = event.source;
 
   try {
     const user = auth.currentUser;
-    if (!user) throw new Error("Your LBS HR & Payroll session has ended. Please sign in again.");
+    if (!user) {
+      throw new Error("Your LBS HR & Payroll session has ended. Please sign in again.");
+    }
 
     const idToken = await user.getIdToken();
-    const targetWindow = isManagerReady ? kpiManagerBackendWindow : kpiBackendWindow;
+    const targetWindow = isManagerReady
+      ? kpiManagerBackendWindow
+      : kpiBackendWindow;
+
     if (!targetWindow) return;
 
-    targetWindow.postMessage(
-      { type: "LBS_KPI_AUTH", idToken },
-      event.origin
-    );
+    // Apps Script may serve the page through a Google-hosted redirect frame.
+    // Use wildcard target origin after validating the READY message origin.
+    targetWindow.postMessage({ type: "LBS_KPI_AUTH", idToken }, "*");
   } catch (error) {
     console.error("LBS KPI authentication handoff failed:", error);
-    const frame = kpiManagerFrame || kpiFrame;
+    const frame = isManagerReady ? kpiManagerFrame : kpiFrame;
     if (frame) {
       const message = document.createElement("div");
       message.textContent =
