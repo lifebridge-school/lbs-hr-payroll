@@ -134,6 +134,9 @@ const loginGreetingTextElement =
 const managementSection =
   document.getElementById("managementSection");
 
+const managementServices =
+  document.getElementById("managementServices");
+
 /* ==========================================
    MESSAGE HELPER
 ========================================== */
@@ -415,8 +418,23 @@ function displayDashboard(user, account) {
   currentGreetingAccount = { name: displayName, role: account.role };
   updateDashboardGreeting(currentGreetingAccount);
 
-  /* Management tools will be added later. */
-  managementSection.hidden = true;
+  /* Only Super Admin accounts receive the KPI approval dashboard entry. */
+  const isSuperAdmin = account.role === "superAdmin";
+  managementSection.hidden = !isSuperAdmin;
+  if (managementServices) {
+    managementServices.innerHTML = "";
+    if (isSuperAdmin) {
+      const approvalButton = document.createElement("button");
+      approvalButton.type = "button";
+      approvalButton.className = "service-item";
+      approvalButton.dataset.action = "kpi-manager";
+      approvalButton.innerHTML =
+        '<span aria-hidden="true" style="display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#fff;color:#176b42;box-shadow:0 2px 8px rgba(0,0,0,.08)">' +
+        '<svg viewBox="0 0 48 48" width="30" height="30"><path d="M10 8h28v32H10zM16 17h16M16 24h16M16 31h9" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="m28 32 4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
+        '<p>KPI Approval</p><span class="coming-soon-label">Super Admin Only</span>';
+      managementServices.appendChild(approvalButton);
+    }
+  }
 
   /* Profile photo upload is postponed. The profile icon opens
      a small menu containing the Sign Out action. */
@@ -994,6 +1012,84 @@ if (auth.currentUser) ensureAttendancePreconnection(auth.currentUser);
 
 const LBS_KPI_PORTAL_URL =
   "https://script.google.com/macros/s/AKfycbyVDisIlR8jfOuu5grPE7ngrUxDmARsbxEB5drZQyYrb7nkhKIqSO30GbSXYtHUeUTF/exec?view=portal";
+const LBS_KPI_MANAGER_URL =
+  "https://script.google.com/macros/s/AKfycbyVDisIlR8jfOuu5grPE7ngrUxDmARsbxEB5drZQyYrb7nkhKIqSO30GbSXYtHUeUTF/exec?view=manager";
+
+let kpiManagerModal = null;
+let kpiManagerFrame = null;
+let kpiManagerBackendWindow = null;
+
+function closeKpiManagerDashboard() {
+  if (kpiManagerModal) kpiManagerModal.remove();
+  kpiManagerModal = null;
+  kpiManagerFrame = null;
+  kpiManagerBackendWindow = null;
+  document.body.style.overflow = "";
+  document.removeEventListener("keydown", handleKpiManagerEscape);
+}
+
+function handleKpiManagerEscape(event) {
+  if (event.key === "Escape" && kpiManagerModal) closeKpiManagerDashboard();
+}
+
+function openKpiManagerDashboard() {
+  if (kpiManagerModal || kpiManagerFrame) return;
+  if (!auth.currentUser) {
+    alert("Please sign in to LBS HR & Payroll first.");
+    return;
+  }
+  if (currentGreetingAccount?.role !== "superAdmin") {
+    alert("Only LBS Super Admin accounts can access KPI approval.");
+    return;
+  }
+
+  const overlay = document.createElement("div");
+  overlay.id = "lbsKpiManagerModal";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.style.cssText = "position:fixed;inset:0;z-index:100001;background:rgba(10,25,18,.72);display:flex;align-items:center;justify-content:center;padding:6px;box-sizing:border-box";
+
+  const panel = document.createElement("div");
+  panel.style.cssText = "width:min(100%,1100px);height:min(95vh,1000px);height:min(95dvh,1000px);display:flex;flex-direction:column;overflow:hidden;border-radius:16px;background:#f4f8f5;box-shadow:0 18px 60px rgba(0,0,0,.3)";
+
+  const header = document.createElement("div");
+  header.style.cssText = "height:52px;min-height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#dff1e6;color:#145c38;font:700 15px Arial,sans-serif";
+  const title = document.createElement("strong");
+  title.textContent = "LBS KPI Approval";
+  const close = document.createElement("button");
+  close.type = "button";
+  close.textContent = "Close ✕";
+  close.style.cssText = "border:0;border-radius:20px;background:#c9232b;color:#fff;padding:7px 11px;font-weight:700;cursor:pointer";
+  close.addEventListener("click", closeKpiManagerDashboard);
+  header.append(title, close);
+
+  const frame = document.createElement("iframe");
+  frame.title = "LBS KPI Approval Dashboard";
+  frame.src = LBS_KPI_MANAGER_URL;
+  frame.style.cssText = "width:100%;height:100%;min-height:0;flex:1;border:0;background:#f4f8f5";
+  frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+
+  kpiManagerFrame = frame;
+  panel.append(header, frame);
+  overlay.append(panel);
+  overlay.addEventListener("click", event => {
+    if (event.target === overlay) closeKpiManagerDashboard();
+  });
+  document.addEventListener("keydown", handleKpiManagerEscape);
+  document.body.append(overlay);
+  document.body.style.overflow = "hidden";
+  kpiManagerModal = overlay;
+}
+
+document.addEventListener("click", event => {
+  const button = event.target instanceof Element
+    ? event.target.closest('[data-action="kpi-manager"]')
+    : null;
+  if (button) {
+    event.preventDefault();
+    openKpiManagerDashboard();
+  }
+});
 
 let kpiModal = null;
 let kpiFrame = null;
@@ -1102,11 +1198,11 @@ function openKpiPortal() {
   kpiOpening = false;
 }
 
-/* Receive the portal-ready message and pass the signed-in Firebase token.
-   The KPI backend independently verifies this token before showing any data. */
+/* Secure token handoff for the teacher KPI portal and the separate
+   Super Admin approval page. The manager page uses its own READY message
+   so the two iframe connections cannot be confused. */
 window.addEventListener("message", async event => {
-  if (!kpiFrame || !event.source || !event.data ||
-      typeof event.data !== "object") return;
+  if (!event.source || !event.data || typeof event.data !== "object") return;
 
   const host = (() => {
     try { return new URL(event.origin).hostname; }
@@ -1118,29 +1214,37 @@ window.addEventListener("message", async event => {
     host === "script.googleusercontent.com" ||
     host.endsWith(".googleusercontent.com");
 
-  // Apps Script may display the HTML portal inside a nested Google-hosted
-  // frame. In that case the READY message source is not the outer iframe
-  // element's contentWindow. Accept only Google-hosted origins and reply to
-  // the exact window that sent the READY message.
-  if (!isGoogleAppsScriptOrigin ||
-      event.data.type !== "LBS_KPI_READY") return;
+  if (!isGoogleAppsScriptOrigin) return;
 
-  kpiBackendWindow = event.source;
+  const isManagerReady =
+    !!kpiManagerFrame && event.data.type === "LBS_KPI_MANAGER_READY";
+  const isPortalReady =
+    !!kpiFrame && event.data.type === "LBS_KPI_READY";
+
+  if (!isManagerReady && !isPortalReady) return;
+
+  if (isManagerReady) kpiManagerBackendWindow = event.source;
+  if (isPortalReady) kpiBackendWindow = event.source;
 
   try {
     const user = auth.currentUser;
-    if (!user) throw new Error("Your LBS HR & Payroll session has ended. Please sign in again.");
+    if (!user) {
+      throw new Error("Your LBS HR & Payroll session has ended. Please sign in again.");
+    }
 
     const idToken = await user.getIdToken();
-    if (!kpiBackendWindow || !kpiFrame) return;
+    const targetWindow = isManagerReady
+      ? kpiManagerBackendWindow
+      : kpiBackendWindow;
 
-    kpiBackendWindow.postMessage(
-      { type: "LBS_KPI_AUTH", idToken },
-      event.origin
-    );
+    if (!targetWindow) return;
+
+    // Apps Script may serve the page through a Google-hosted redirect frame.
+    // Use wildcard target origin after validating the READY message origin.
+    targetWindow.postMessage({ type: "LBS_KPI_AUTH", idToken }, "*");
   } catch (error) {
     console.error("LBS KPI authentication handoff failed:", error);
-    const frame = kpiFrame;
+    const frame = isManagerReady ? kpiManagerFrame : kpiFrame;
     if (frame) {
       const message = document.createElement("div");
       message.textContent =
