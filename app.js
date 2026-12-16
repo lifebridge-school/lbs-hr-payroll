@@ -433,6 +433,16 @@ function displayDashboard(user, account) {
         '<svg viewBox="0 0 48 48" width="30" height="30"><path d="M10 8h28v32H10zM16 17h16M16 24h16M16 31h9" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="m28 32 4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
         '<p>KPI Approval</p><span class="coming-soon-label">Super Admin Only</span>';
       managementServices.appendChild(approvalButton);
+
+      const previewButton = document.createElement("button");
+      previewButton.type = "button";
+      previewButton.className = "service-item";
+      previewButton.dataset.action = "staff-dashboard-preview";
+      previewButton.innerHTML =
+        '<span aria-hidden="true" style="display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#fff;color:#176b42;box-shadow:0 2px 8px rgba(0,0,0,.08)">' +
+        '<svg viewBox="0 0 48 48" width="30" height="30"><circle cx="18" cy="16" r="7" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M5 39c1-8 5-12 13-12s12 4 13 12M33 13h10M33 20h10M33 27h10" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></span>' +
+        '<p>Staff Dashboard Preview</p><span class="coming-soon-label">Super Admin Only</span>';
+      managementServices.appendChild(previewButton);
     }
   }
 
@@ -1080,6 +1090,201 @@ function openKpiManagerDashboard() {
   document.body.style.overflow = "hidden";
   kpiManagerModal = overlay;
 }
+
+/* ==========================================
+   SUPER ADMIN: READ-ONLY STAFF DASHBOARD PREVIEW
+   This does not sign in as the selected staff member.
+   It displays the shared dashboard layout with their
+   staff identity; every service is deliberately disabled.
+========================================== */
+
+let staffPreviewModal = null;
+let staffPreviewDirectory = [];
+let staffPreviewLoading = false;
+
+function closeStaffDashboardPreview() {
+  if (staffPreviewModal) staffPreviewModal.remove();
+  staffPreviewModal = null;
+  document.body.style.overflow = "";
+  document.removeEventListener("keydown", handleStaffPreviewEscape);
+}
+
+function handleStaffPreviewEscape(event) {
+  if (event.key === "Escape" && staffPreviewModal) {
+    closeStaffDashboardPreview();
+  }
+}
+
+function getPreviewRole(staff) {
+  const role = String(staff.role || "").trim();
+  if (roleLabels[role] && role !== "superAdmin") return role;
+  return approvedReceptionists[staff.staffId] ? "receptionist" : "teacher";
+}
+
+function createStaffPreviewModal() {
+  const overlay = document.createElement("div");
+  overlay.id = "lbsStaffPreviewModal";
+  overlay.style.cssText = "position:fixed;inset:0;z-index:10020;background:rgba(12,28,20,.72);display:flex;align-items:flex-start;justify-content:center;padding:18px;overflow:auto";
+
+  const panel = document.createElement("div");
+  panel.style.cssText = "width:min(100%,1050px);min-height:80vh;background:#f5f8f6;border-radius:18px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.3)";
+
+  const bar = document.createElement("div");
+  bar.style.cssText = "position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #dce8e0;padding:14px 18px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap";
+  const heading = document.createElement("div");
+  heading.innerHTML = '<strong style="display:block;color:#176b42;font-size:16px">STAFF PREVIEW MODE</strong><span style="font-size:12px;color:#5e6e64">Read-only view — no staff account is being accessed.</span>';
+  const close = document.createElement("button");
+  close.type = "button";
+  close.textContent = "← Return to Super Admin";
+  close.style.cssText = "border:0;border-radius:10px;background:#176b42;color:white;padding:11px 15px;font-weight:700;cursor:pointer";
+  close.addEventListener("click", closeStaffDashboardPreview);
+  bar.append(heading, close);
+
+  const selectorArea = document.createElement("div");
+  selectorArea.style.cssText = "padding:16px 20px;background:#fff;border-bottom:1px solid #e2eae5;display:grid;gap:8px";
+  const label = document.createElement("label");
+  label.textContent = "Select an active staff member";
+  label.style.cssText = "font-weight:700;color:#294b38;font-size:14px";
+  const search = document.createElement("input");
+  search.type = "search";
+  search.placeholder = "Search by staff name or ID...";
+  search.setAttribute("aria-label", "Search active staff");
+  search.style.cssText = "width:100%;box-sizing:border-box;border:1px solid #cbd9d0;border-radius:10px;padding:12px;font:inherit";
+  const select = document.createElement("select");
+  select.style.cssText = "width:100%;box-sizing:border-box;border:1px solid #cbd9d0;border-radius:10px;padding:12px;background:#fff;font:inherit";
+  selectorArea.append(label, search, select);
+
+  const previewArea = document.createElement("div");
+  previewArea.style.cssText = "padding:16px;min-height:300px";
+  const panelContent = document.createElement("div");
+  panel.append(bar, selectorArea, previewArea);
+  overlay.append(panel);
+  overlay.addEventListener("click", event => {
+    if (event.target === overlay) closeStaffDashboardPreview();
+  });
+  document.addEventListener("keydown", handleStaffPreviewEscape);
+  document.body.append(overlay);
+  document.body.style.overflow = "hidden";
+  staffPreviewModal = overlay;
+
+  function renderOptions(filter = "") {
+    const term = filter.trim().toLowerCase();
+    const filtered = staffPreviewDirectory.filter(staff =>
+      `${staff.name} ${staff.staffId}`.toLowerCase().includes(term)
+    );
+    select.replaceChildren();
+    if (!filtered.length) {
+      const empty = document.createElement("option");
+      empty.textContent = "No active staff found";
+      empty.value = "";
+      select.append(empty);
+      renderSelected(null);
+      return;
+    }
+    for (const staff of filtered) {
+      const option = document.createElement("option");
+      option.value = staff.staffId;
+      option.textContent = `${staff.name} — ${staff.staffId}`;
+      select.append(option);
+    }
+    renderSelected(filtered[0]);
+  }
+
+  function renderSelected(staff) {
+    previewArea.replaceChildren();
+    if (!staff) {
+      const note = document.createElement("p");
+      note.textContent = "Choose an active staff member to preview the dashboard.";
+      note.style.cssText = "padding:24px;text-align:center;color:#66756b";
+      previewArea.append(note);
+      return;
+    }
+
+    const info = document.createElement("div");
+    info.style.cssText = "background:#fff;border:1px solid #dce8e0;border-radius:12px;padding:12px 16px;margin-bottom:14px;color:#34483b;font-size:13px";
+    const role = getPreviewRole(staff);
+    info.textContent = `Previewing: ${staff.name}  |  Staff ID: ${staff.staffId}  |  Role: ${roleLabels[role] || "Teacher"}`;
+
+    const clone = dashboardView.cloneNode(true);
+    clone.removeAttribute("id");
+    clone.hidden = false;
+    clone.style.cssText = "display:block!important;visibility:visible!important;max-width:100%;background:transparent;padding:0;margin:0;box-shadow:none";
+    clone.querySelector("#managementSection")?.remove();
+    clone.querySelector("#profileMenu")?.remove();
+    const nameNode = clone.querySelector("#profileName");
+    const roleNode = clone.querySelector("#profileRole");
+    const emailNode = clone.querySelector("#signedInEmail");
+    const greetingNode = clone.querySelector("#dashboardGreeting");
+    if (nameNode) nameNode.textContent = staff.name;
+    if (roleNode) roleNode.textContent = roleLabels[role] || "Teacher";
+    if (emailNode) emailNode.textContent = `Staff ID: ${staff.staffId}`;
+    if (greetingNode) {
+      const words = staff.name.trim().split(/\s+/).filter(Boolean);
+      const lastName = words.length > 1 ? words[words.length - 1] : (words[0] || "Staff Member");
+      const title = role === "receptionist" ? "Miss" : role === "teacher" ? "Teacher" : "";
+      greetingNode.textContent = `${getCambodiaGreeting()}, ${title ? title + " " : ""}${lastName}`;
+    }
+    clone.querySelectorAll("[id]").forEach(node => node.removeAttribute("id"));
+    clone.querySelectorAll("button, a, input, select, textarea").forEach(control => {
+      if ("disabled" in control) control.disabled = true;
+      control.setAttribute("aria-disabled", "true");
+      control.removeAttribute("href");
+      control.tabIndex = -1;
+    });
+    clone.style.pointerEvents = "none";
+    clone.style.userSelect = "none";
+    info.append(document.createElement("br"));
+    const disclaimer = document.createElement("span");
+    disclaimer.textContent = " Services and tiles are shown for layout preview only. Personal attendance, KPI, payslip, and leave records are not loaded.";
+    disclaimer.style.color = "#6c786f";
+    info.append(disclaimer);
+    previewArea.append(info, clone);
+  }
+
+  search.addEventListener("input", () => renderOptions(search.value));
+  select.addEventListener("change", () => {
+    const selected = staffPreviewDirectory.find(item => item.staffId === select.value);
+    renderSelected(selected || null);
+  });
+  renderOptions();
+}
+
+async function openStaffDashboardPreview() {
+  if (auth.currentUser === null) return;
+  if (staffPreviewLoading) return;
+  staffPreviewLoading = true;
+  try {
+    const userSnapshot = await getDoc(doc(db, "users", auth.currentUser.uid));
+    if (!userSnapshot.exists() || userSnapshot.data().role !== "superAdmin" || userSnapshot.data().active !== true) {
+      throw new Error("Only an active Super Admin can open Staff Dashboard Preview.");
+    }
+    const result = await getDocs(collection(db, "staff"));
+    staffPreviewDirectory = result.docs
+      .map(staffDoc => ({ staffId: staffDoc.id, ...staffDoc.data() }))
+      .filter(staff => staff.status === "Active" && staff.active === true)
+      .map(staff => ({
+        staffId: staff.staffId,
+        name: String(staff.name || "").trim() || "Unnamed Staff",
+        role: staff.role || ""
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    createStaffPreviewModal();
+  } catch (error) {
+    console.error("Staff dashboard preview error:", error);
+    alert(error.message || "Unable to load the active staff directory. Please check the Firestore Rules and try again.");
+  } finally {
+    staffPreviewLoading = false;
+  }
+}
+
+document.addEventListener("click", event => {
+  const button = event.target instanceof Element
+    ? event.target.closest('[data-action="staff-dashboard-preview"]')
+    : null;
+  if (!button) return;
+  event.preventDefault();
+  openStaffDashboardPreview();
+});
 
 document.addEventListener("click", event => {
   const button = event.target instanceof Element
