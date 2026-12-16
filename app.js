@@ -64,7 +64,6 @@ provider.setCustomParameters({
 const roleLabels = {
   superAdmin: "Super Admin",
   brandManager: "Brand Manager",
-  admin: "Brand Manager",
   teacher: "Teacher",
   receptionist: "Receptionist"
 };
@@ -259,8 +258,7 @@ async function verifyUserAccess(user) {
 
     if (
       account.role === "superAdmin" ||
-      account.role === "brandManager" ||
-      account.role === "admin"
+      account.role === "brandManager"
     ) {
       return account;
     }
