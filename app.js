@@ -1231,6 +1231,20 @@ function createStaffPreviewModal() {
     });
     clone.style.pointerEvents = "none";
     clone.style.userSelect = "none";
+    const attendancePreviewTile = clone.querySelector('[data-service="attendanceRecord"]');
+    if (attendancePreviewTile) {
+      attendancePreviewTile.disabled = false;
+      attendancePreviewTile.removeAttribute("disabled");
+      attendancePreviewTile.removeAttribute("aria-disabled");
+      attendancePreviewTile.tabIndex = 0;
+      attendancePreviewTile.style.pointerEvents = "auto";
+      attendancePreviewTile.style.cursor = "pointer";
+      attendancePreviewTile.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        openAttendanceRecordPortal({ staffId: staff.staffId, name: staff.name });
+      });
+    }
     info.append(document.createElement("br"));
     const disclaimer = document.createElement("span");
     disclaimer.textContent = " Services and tiles are shown for layout preview only. Personal attendance, KPI, payslip, and leave records are not loaded.";
@@ -1481,12 +1495,14 @@ const LBS_ATTENDANCE_RECORD_PORTAL_URL =
 let attendanceRecordModal = null;
 let attendanceRecordFrame = null;
 let attendanceRecordOpening = false;
+let attendanceRecordPreviewStaff = null;
 
 function closeAttendanceRecordPortal() {
   if (attendanceRecordModal) attendanceRecordModal.remove();
   attendanceRecordModal = null;
   attendanceRecordFrame = null;
   attendanceRecordOpening = false;
+  attendanceRecordPreviewStaff = null;
   document.body.style.overflow = "";
   document.removeEventListener("keydown", handleAttendanceRecordEscape);
 }
@@ -1497,7 +1513,7 @@ function handleAttendanceRecordEscape(event) {
   }
 }
 
-function openAttendanceRecordPortal() {
+function openAttendanceRecordPortal(previewStaff = null) {
   if (attendanceRecordOpening || attendanceRecordModal) return;
 
   if (!auth.currentUser) {
@@ -1506,6 +1522,7 @@ function openAttendanceRecordPortal() {
   }
 
   attendanceRecordOpening = true;
+  attendanceRecordPreviewStaff = previewStaff;
 
   const overlay = document.createElement("div");
   overlay.id = "attendanceRecordModal";
@@ -1546,7 +1563,9 @@ function openAttendanceRecordPortal() {
   const frame = document.createElement("iframe");
   frame.id = "attendanceRecordFrame";
   frame.title = "Attendance Record";
-  frame.src = LBS_ATTENDANCE_RECORD_PORTAL_URL;
+  frame.src = previewStaff
+    ? LBS_ATTENDANCE_RECORD_PORTAL_URL + "&mode=preview&staffId=" + encodeURIComponent(previewStaff.staffId)
+    : LBS_ATTENDANCE_RECORD_PORTAL_URL;
   frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
   frame.style.cssText =
     "width:100%;height:100%;min-height:0;border:0;flex:1;background:#f4f8f5";
@@ -1614,7 +1633,11 @@ window.addEventListener("message", async event => {
     if (!attendanceRecordModal) return;
 
     event.source.postMessage(
-      { type: "LBS_ATTENDANCE_RECORD_AUTH", idToken },
+      {
+        type: "LBS_ATTENDANCE_RECORD_AUTH",
+        idToken,
+        staffId: attendanceRecordPreviewStaff ? attendanceRecordPreviewStaff.staffId : ""
+      },
       event.origin
     );
   } catch (error) {
