@@ -888,7 +888,7 @@ function showAttendanceScanner() {
   closeButton.textContent = "< Back";
   closeButton.style.cssText = "position:relative;z-index:100001;transform:translateY(8px);border:0;border-radius:7px;padding:8px 12px;background:rgba(255,255,255,.20);color:#fff;font:700 13px Arial,sans-serif;line-height:1.2;white-space:nowrap;cursor:pointer;touch-action:manipulation";
   closeButton.addEventListener("click", closeAttendanceScanner);
-  topbar.append(heading, closeButton);
+  topbar.append(closeButton, heading);
 
   const cameraPanel = document.createElement("div");
   cameraPanel.style.cssText = "flex:0 0 auto;padding:12px 16px;background:#f4f8f5;border-bottom:1px solid #dce7df";
