@@ -793,8 +793,8 @@ async function startAttendanceCamera() {
         aspectRatio: 4 / 3,
         qrbox: (viewfinderWidth, viewfinderHeight) => {
           const size = Math.max(
-            140,
-            Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.78)
+            180,
+            Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.90)
           );
           return { width: size, height: size };
         },
@@ -844,6 +844,12 @@ async function startAttendanceCamera() {
   }
 }
 
+// Preload the QR library without blocking sign-in or dashboard use. This makes
+// the camera more likely to start immediately when the Attendance tile is tapped.
+loadAttendanceQrLibrary().catch(error => {
+  console.warn("LBS QR library preload failed; it will retry when the camera opens.", error);
+});
+
 function deliverAttendanceQrWhenReady() {
   if (!attendancePendingQrText || !attendanceBackendWindow) return;
   const qrText = attendancePendingQrText;
@@ -866,8 +872,6 @@ function showAttendanceScanner() {
     return;
   }
 
-  ensureAttendancePreconnection(auth.currentUser);
-
   const overlay = document.createElement("div");
   overlay.id = "lbsAttendanceModal";
   overlay.setAttribute("role", "dialog");
@@ -884,19 +888,20 @@ function showAttendanceScanner() {
   heading.textContent = "LBS HR & Payroll";
   const closeButton = document.createElement("button");
   closeButton.type = "button";
-  closeButton.textContent = "< Back";
-  closeButton.style.cssText = "flex:0 0 auto;border:0;border-radius:7px;padding:7px 10px;background:rgba(255,255,255,.16);color:#fff;font:600 13px Arial,sans-serif;line-height:1.2;white-space:nowrap;cursor:pointer";
+  closeButton.textContent = "Close ✕";
+  closeButton.setAttribute("aria-label", "Close attendance scanner");
+  closeButton.style.cssText = "flex:0 0 auto;border:0;border-radius:999px;padding:8px 13px;background:#c9232b;color:#fff;font:700 13px Arial,sans-serif;line-height:1.2;white-space:nowrap;cursor:pointer;box-shadow:0 2px 6px rgba(140,20,25,.22)";
   closeButton.addEventListener("click", closeAttendanceScanner);
   topbar.append(heading, closeButton);
 
   const cameraPanel = document.createElement("div");
-  cameraPanel.style.cssText = "flex:0 0 auto;min-width:0;padding:8px 10px;background:#f4f8f5;border-bottom:1px solid #dce7df;box-sizing:border-box";
+  cameraPanel.style.cssText = "flex:1 1 auto;min-width:0;min-height:0;padding:10px 12px;background:#f4f8f5;border-bottom:1px solid #dce7df;box-sizing:border-box;overflow-y:auto";
   const cameraTitle = document.createElement("div");
   cameraTitle.textContent = "1. Scan the attendance QR code";
   cameraTitle.style.cssText = "font:700 13px Arial,sans-serif;color:#105333;margin-bottom:5px";
   const reader = document.createElement("div");
   reader.id = "lbsParentQrReader";
-  reader.style.cssText = "display:none;width:100%;height:clamp(135px,24vh,220px);max-height:24dvh;min-height:120px;overflow:hidden;border-radius:9px;background:#111;position:relative";
+  reader.style.cssText = "display:none;width:100%;height:clamp(280px,52vh,440px);max-height:54dvh;min-height:260px;overflow:hidden;border-radius:10px;background:#111;position:relative;flex:0 0 auto";
   const startButton = document.createElement("button");
   startButton.id = "lbsAttendanceStartCamera";
   startButton.type = "button";
@@ -906,7 +911,7 @@ function showAttendanceScanner() {
 
   const cameraStatus = document.createElement("div");
   cameraStatus.id = "lbsAttendanceCameraStatus";
-  cameraStatus.textContent = attendanceAccountConnected ? "Your LBS HR & Payroll account is connected. Opening camera…" : "Please wait while your LBS HR & Payroll account connects securely. The camera will open automatically.";
+  cameraStatus.textContent = "Opening camera… Your account connection will continue in the background.";
   cameraStatus.style.cssText = "font:12px/1.35 Arial,sans-serif;color:#52645a;background:#fff;border-radius:7px;padding:7px 8px;margin-top:6px;box-sizing:border-box";
   const stopButton = document.createElement("button");
   stopButton.id = "lbsAttendanceStopCamera";
@@ -931,13 +936,12 @@ function showAttendanceScanner() {
   document.body.append(overlay);
   document.body.style.overflow = "hidden";
   attendanceOpening = false;
-
   attendanceOpenRequested = false;
-  if (cameraStatus) {
-    cameraStatus.textContent = attendanceAccountConnected
-      ? "Your account is connected. Click the button to open the camera."
-      : "You can open the camera now. Your LBS HR & Payroll account is connecting securely.";
-  }
+
+  // Start camera immediately from the user's Attendance tile click.
+  // The Apps Script staff/session handshake starts separately in the background.
+  startAttendanceCamera();
+  ensureAttendancePreconnection(auth.currentUser);
 }
 
 function handleAttendanceEscape(event) {
@@ -947,8 +951,9 @@ function handleAttendanceEscape(event) {
   }
 }
 
-// Start the secure Apps Script account handshake as soon as the LBSHR
-// dashboard is authenticated, not after staff click Check In / Check Out.
+// Complete the Apps Script session handoff in the background after the scanner
+// opens. Camera startup does not wait for this handshake; server-side checks
+// remain in place before attendance can be submitted.
 window.addEventListener("message", async event => {
   if (!attendanceFrame || !event.source || !event.data ||
       typeof event.data !== "object") return;
@@ -971,6 +976,15 @@ window.addEventListener("message", async event => {
   if (event.data.type === "LBS_ATTENDANCE_READY") {
     if (!isGoogleAppsScriptOrigin) return;
     attendanceBackendWindow = event.source;
+
+    // The camera is already running; reveal the attendance form portal only when
+    // its background connection is ready.
+    const visibleAttendancePanel = document.querySelector("#lbsAttendanceModal > div");
+    if (visibleAttendancePanel && attendanceFrame && attendanceFrame.parentElement !== visibleAttendancePanel) {
+      attendanceFrame.removeAttribute("aria-hidden");
+      attendanceFrame.style.cssText = "width:100%;height:100%;min-height:220px;min-width:0;border:0;flex:1 1 0;background:#f4f8f5";
+      visibleAttendancePanel.append(attendanceFrame);
+    }
 
     try {
       const user = auth.currentUser;
