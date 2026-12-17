@@ -874,46 +874,46 @@ function showAttendanceScanner() {
   overlay.setAttribute("role", "dialog");
   overlay.setAttribute("aria-modal", "true");
   overlay.setAttribute("aria-label", "LBS HR & Payroll");
-  overlay.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(15,25,20,.72);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box";
+  overlay.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(15,25,20,.72);display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top,6px) 8px env(safe-area-inset-bottom,6px);box-sizing:border-box";
 
   const panel = document.createElement("div");
-  panel.style.cssText = "position:relative;width:min(100%,600px);height:min(94vh,900px);background:#f4f8f5;border-radius:16px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.28);display:flex;flex-direction:column";
+  panel.style.cssText = "position:relative;width:min(100%,600px);height:min(96vh,900px);height:min(96dvh,900px);max-height:96dvh;min-height:0;background:#f4f8f5;border-radius:14px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.28);display:flex;flex-direction:column";
 
   const topbar = document.createElement("div");
-  topbar.style.cssText = "height:52px;flex:0 0 52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#176b42;color:#fff;font:600 15px Arial,sans-serif;box-sizing:border-box";
+  topbar.style.cssText = "height:48px;min-height:48px;flex:0 0 48px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;background:#176b42;color:#fff;font:600 14px Arial,sans-serif;box-sizing:border-box";
   const heading = document.createElement("span");
   heading.textContent = "LBS HR & Payroll";
   const closeButton = document.createElement("button");
   closeButton.type = "button";
-  closeButton.textContent = "Close  ✕";
-  closeButton.style.cssText = "border:0;border-radius:7px;padding:8px 11px;background:rgba(255,255,255,.16);color:#fff;font:600 13px Arial,sans-serif;cursor:pointer";
+  closeButton.textContent = "< Back";
+  closeButton.style.cssText = "flex:0 0 auto;border:0;border-radius:7px;padding:7px 10px;background:rgba(255,255,255,.16);color:#fff;font:600 13px Arial,sans-serif;line-height:1.2;white-space:nowrap;cursor:pointer";
   closeButton.addEventListener("click", closeAttendanceScanner);
   topbar.append(heading, closeButton);
 
   const cameraPanel = document.createElement("div");
-  cameraPanel.style.cssText = "flex:0 0 auto;padding:12px 16px;background:#f4f8f5;border-bottom:1px solid #dce7df";
+  cameraPanel.style.cssText = "flex:0 0 auto;min-width:0;padding:8px 10px;background:#f4f8f5;border-bottom:1px solid #dce7df;box-sizing:border-box";
   const cameraTitle = document.createElement("div");
   cameraTitle.textContent = "1. Scan the attendance QR code";
-  cameraTitle.style.cssText = "font:700 14px Arial,sans-serif;color:#105333;margin-bottom:8px";
+  cameraTitle.style.cssText = "font:700 13px Arial,sans-serif;color:#105333;margin-bottom:5px";
   const reader = document.createElement("div");
   reader.id = "lbsParentQrReader";
-  reader.style.cssText = "display:none;width:100%;height:clamp(220px,38vh,340px);overflow:hidden;border-radius:10px;background:#111;position:relative";
+  reader.style.cssText = "display:none;width:100%;height:clamp(135px,24vh,220px);max-height:24dvh;min-height:120px;overflow:hidden;border-radius:9px;background:#111;position:relative";
   const startButton = document.createElement("button");
   startButton.id = "lbsAttendanceStartCamera";
   startButton.type = "button";
   startButton.textContent = "Open Camera & Scan QR Code";
-  startButton.style.cssText = "display:block;width:100%;border:0;border-radius:9px;padding:12px;background:#176b42;color:#fff;font:700 14px Arial,sans-serif;cursor:pointer;margin-top:8px";
+  startButton.style.cssText = "display:block;width:100%;min-height:40px;border:0;border-radius:8px;padding:9px 10px;background:#176b42;color:#fff;font:700 13px Arial,sans-serif;line-height:1.25;cursor:pointer;margin-top:5px;box-sizing:border-box";
   startButton.addEventListener("click", startAttendanceCamera);
 
   const cameraStatus = document.createElement("div");
   cameraStatus.id = "lbsAttendanceCameraStatus";
   cameraStatus.textContent = attendanceAccountConnected ? "Your LBS HR & Payroll account is connected. Opening camera…" : "Please wait while your LBS HR & Payroll account connects securely. The camera will open automatically.";
-  cameraStatus.style.cssText = "font:13px Arial,sans-serif;color:#52645a;background:#fff;border-radius:8px;padding:9px;margin-top:8px";
+  cameraStatus.style.cssText = "font:12px/1.35 Arial,sans-serif;color:#52645a;background:#fff;border-radius:7px;padding:7px 8px;margin-top:6px;box-sizing:border-box";
   const stopButton = document.createElement("button");
   stopButton.id = "lbsAttendanceStopCamera";
   stopButton.type = "button";
   stopButton.textContent = "Stop Camera";
-  stopButton.style.cssText = "display:none;width:100%;border:1px solid #dce7df;border-radius:9px;padding:10px;background:#edf5ef;color:#105333;font:700 14px Arial,sans-serif;cursor:pointer;margin-top:8px";
+  stopButton.style.cssText = "display:none;width:100%;min-height:38px;border:1px solid #dce7df;border-radius:8px;padding:8px;background:#edf5ef;color:#105333;font:700 13px Arial,sans-serif;cursor:pointer;margin-top:6px;box-sizing:border-box";
   stopButton.addEventListener("click", stopAttendanceCamera);
   const cameraStyle = document.createElement("style");
   cameraStyle.textContent = `#lbsParentQrReader video{width:100%!important;height:100%!important;object-fit:contain!important}#lbsParentQrReader canvas{max-width:100%!important}`;
@@ -921,7 +921,7 @@ function showAttendanceScanner() {
 
   if (attendanceFrame) {
     attendanceFrame.removeAttribute("aria-hidden");
-    attendanceFrame.style.cssText = "width:100%;min-height:260px;border:0;flex:1;background:#f4f8f5";
+    attendanceFrame.style.cssText = "width:100%;height:100%;min-height:0;min-width:0;border:0;flex:1 1 0;background:#f4f8f5";
   }
   panel.append(topbar, cameraPanel);
   if (attendanceFrame) panel.append(attendanceFrame);
