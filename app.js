@@ -416,18 +416,29 @@ function displayDashboard(user, account) {
   currentGreetingAccount = { name: displayName, role: account.role };
   updateDashboardGreeting(currentGreetingAccount);
 
-  /* Leave approval is available to all active Super Admin accounts and
-     only the two specifically authorized Brand Managers. */
-  const isSuperAdmin = account.role === "superAdmin";
-  const managerEmail = String(user.email || account.email || "").trim().toLowerCase();
+  /* Leave approval is available to every active Super Admin and only
+     the two specifically authorized Brand Manager accounts. */
+  const normalizedRole = String(account.role || "")
+    .trim().toLowerCase().replace(/[\s_-]/g, "");
+  const isSuperAdmin = normalizedRole === "superadmin";
+  const managerEmail = String(user.email || account.email || "")
+    .trim().toLowerCase();
   const isAuthorizedBrandManager = [
     "sohanhon.97@gmail.com",
     "lysovannarath001@gmail.com"
   ].includes(managerEmail) &&
-    (account.role === "brandManager" || account.role === "admin");
+    (normalizedRole === "brandmanager" || normalizedRole === "admin");
   const canManageLeave = isSuperAdmin || isAuthorizedBrandManager;
 
-  managementSection.hidden = !(canManageLeave || isSuperAdmin);
+  if (managementSection) {
+    managementSection.hidden = !canManageLeave;
+    if (canManageLeave) {
+      managementSection.removeAttribute("hidden");
+      managementSection.style.display = "block";
+    } else {
+      managementSection.style.display = "none";
+    }
+  }
   if (managementServices) {
     managementServices.innerHTML = "";
 
@@ -1833,10 +1844,12 @@ let leaveCurrentView = "teacher";
 function isAuthorizedLeaveManagerEmail(email) {
   const normalizedEmail = String(email || "").trim().toLowerCase();
   const signedInEmail = String(auth.currentUser?.email || "").trim().toLowerCase();
+  const signedInRole = String(currentGreetingAccount?.role || "")
+    .trim().toLowerCase().replace(/[\s_-]/g, "");
   const isSignedInSuperAdmin =
     normalizedEmail !== "" &&
     normalizedEmail === signedInEmail &&
-    currentGreetingAccount?.role === "superAdmin";
+    signedInRole === "superadmin";
 
   return LBS_LEAVE_MANAGER_EMAILS.includes(normalizedEmail) ||
     isSignedInSuperAdmin;
