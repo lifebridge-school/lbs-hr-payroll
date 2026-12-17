@@ -1574,8 +1574,18 @@ async function openKpiPreviewPortal(previewStaff) {
 
     const frame = document.createElement("iframe");
     frame.title = "Read-only KPI Center staff preview";
-    const bootstrap = encodeURIComponent(JSON.stringify({ idToken, staffId: kpiPreviewStaff.staffId }));
-    frame.src = LBS_KPI_PREVIEW_URL + "&staffId=" + encodeURIComponent(kpiPreviewStaff.staffId) + "#auth=" + bootstrap;
+    // Send the one-time authentication payload after the Apps Script page finishes
+    // loading. Google Apps Script may redirect to a googleusercontent.com origin,
+    // which can discard URL fragments; postMessage avoids relying on URL fragments.
+    frame.addEventListener("load", () => {
+      if (!frame.contentWindow) return;
+      frame.contentWindow.postMessage({
+        type: "LBS_KPI_PREVIEW_BOOTSTRAP",
+        idToken,
+        staffId: kpiPreviewStaff.staffId
+      }, "*");
+    });
+    frame.src = LBS_KPI_PREVIEW_URL + "&staffId=" + encodeURIComponent(kpiPreviewStaff.staffId);
     frame.setAttribute("referrerpolicy", "no-referrer");
     frame.style.cssText = "width:100%;height:100%;min-height:0;border:0;flex:1;background:#f4f8f5";
     kpiPreviewFrame = frame;
