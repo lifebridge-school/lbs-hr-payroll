@@ -1521,7 +1521,7 @@ function handleKpiPreviewEscape(event) {
   if (event.key === "Escape" && kpiPreviewModal) closeKpiPreviewPortal();
 }
 
-function openKpiPreviewPortal(previewStaff) {
+async function openKpiPreviewPortal(previewStaff) {
   if (kpiPreviewOpening || kpiPreviewModal) return;
   if (!auth.currentUser || currentGreetingAccount?.role !== "superAdmin") {
     alert("Only an active Super Admin can preview another staff member’s KPI Center.");
@@ -1531,86 +1531,89 @@ function openKpiPreviewPortal(previewStaff) {
     alert("Please select a staff member first.");
     return;
   }
+
+  // New bootstrap design: obtain the signed-in Super Admin token BEFORE
+  // creating the Apps Script frame, then pass it in the URL fragment.
+  // URL fragments are not sent to Google's servers in HTTP requests and are
+  // readable only by the page loaded in that frame. This removes the fragile
+  // READY/AUTH postMessage handshake entirely.
   kpiPreviewOpening = true;
-  kpiPreviewStaff = previewStaff;
-
-  const overlay = document.createElement("div");
-  overlay.id = "lbsKpiPreviewModal";
-  overlay.setAttribute("role", "dialog");
-  overlay.setAttribute("aria-modal", "true");
-  overlay.setAttribute("aria-label", "Staff KPI Center Preview");
-  overlay.style.cssText = "position:fixed;inset:0;z-index:100030;background:rgba(15,25,20,.72);display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box";
-
-  const panel = document.createElement("div");
-  panel.style.cssText = "width:min(100%,760px);height:min(94vh,950px);height:min(94dvh,950px);background:#f4f8f5;border-radius:18px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.28);display:flex;flex-direction:column";
-
-  const topbar = document.createElement("div");
-  topbar.style.cssText = "height:54px;min-height:54px;flex:0 0 54px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px;background:linear-gradient(110deg,#e8f7ee 0%,#d4eee0 100%);color:#123d2b;font:700 15px Arial,sans-serif;box-sizing:border-box;border-bottom:1px solid #c5e3d1";
-  const heading = document.createElement("span");
-  heading.textContent = "KPI Center — Staff Preview";
-  const close = document.createElement("button");
-  close.type = "button";
-  close.textContent = "Close ×";
-  close.style.cssText = "border:0;border-radius:999px;padding:8px 13px;background:#c9232b;color:#fff;font:700 13px Arial,sans-serif;white-space:nowrap;cursor:pointer";
-  close.addEventListener("click", closeKpiPreviewPortal);
-  topbar.append(heading, close);
-
-  const frame = document.createElement("iframe");
-  frame.title = "Read-only KPI Center staff preview";
-  frame.src = LBS_KPI_PREVIEW_URL + "&staffId=" + encodeURIComponent(previewStaff.staffId);
-  frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-  frame.style.cssText = "width:100%;height:100%;min-height:0;border:0;flex:1;background:#f4f8f5";
-  kpiPreviewFrame = frame;
-  panel.append(topbar, frame);
-  overlay.append(panel);
-
-  if (window.matchMedia("(max-width: 600px)").matches) {
-    overlay.style.padding = "0";
-    panel.style.width = "100%";
-    panel.style.height = "100dvh";
-    panel.style.borderRadius = "0";
-    topbar.style.height = "52px";
-    topbar.style.minHeight = "52px";
-    topbar.style.flexBasis = "52px";
-    topbar.style.padding = "0 12px";
-    topbar.style.fontSize = "14px";
-    close.style.padding = "7px 11px";
-    close.style.fontSize = "12px";
-  }
-  overlay.addEventListener("click", event => {
-    if (event.target === overlay) closeKpiPreviewPortal();
-  });
-  document.addEventListener("keydown", handleKpiPreviewEscape);
-  kpiPreviewModal = overlay;
-  document.body.append(overlay);
-  document.body.style.overflow = "hidden";
-  kpiPreviewOpening = false;
-}
-
-window.addEventListener("message", async event => {
-  if (!kpiPreviewModal || !event.source || !event.data || typeof event.data !== "object") return;
-  const host = (() => { try { return new URL(event.origin).hostname; } catch (_) { return ""; } })();
-  const trusted = host === "script.google.com" || host === "script.googleusercontent.com" || host.endsWith(".googleusercontent.com");
-  if (!trusted) return;
-  if (event.data.type === "LBS_KPI_PREVIEW_BACK") { closeKpiPreviewPortal(); return; }
-  if (event.data.type !== "LBS_KPI_PREVIEW_READY") return;
-  // Apps Script may drop the staffId query parameter during its Google-hosted
-  // redirect. The selected staff identity is held by the signed-in parent page,
-  // so accept READY with a blank staffId and send the authoritative staffId
-  // back in the authenticated response below. If READY includes an ID, it must match.
-  if (!kpiPreviewStaff) return;
-  if (event.data.staffId &&
-      String(event.data.staffId).toUpperCase() !== String(kpiPreviewStaff.staffId).toUpperCase()) return;
   try {
     const user = auth.currentUser;
     if (!user) throw new Error("Your sign-in session has ended. Please sign in again.");
     const idToken = await user.getIdToken();
-    if (!kpiPreviewModal) return;
-    event.source.postMessage({ type: "LBS_KPI_PREVIEW_AUTH", idToken, staffId: kpiPreviewStaff.staffId }, event.origin);
+    if (!auth.currentUser || auth.currentUser.uid !== user.uid) {
+      throw new Error("Your sign-in session changed. Please reopen the preview.");
+    }
+
+    kpiPreviewStaff = {
+      staffId: String(previewStaff.staffId).trim().toUpperCase(),
+      name: String(previewStaff.name || "Staff Member")
+    };
+
+    const overlay = document.createElement("div");
+    overlay.id = "lbsKpiPreviewModal";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-label", "Staff KPI Center Preview");
+    overlay.style.cssText = "position:fixed;inset:0;z-index:100030;background:rgba(15,25,20,.72);display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box";
+
+    const panel = document.createElement("div");
+    panel.style.cssText = "width:min(100%,760px);height:min(94vh,950px);height:min(94dvh,950px);background:#f4f8f5;border-radius:18px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.28);display:flex;flex-direction:column";
+
+    const topbar = document.createElement("div");
+    topbar.style.cssText = "height:54px;min-height:54px;flex:0 0 54px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px;background:linear-gradient(110deg,#e8f7ee 0%,#d4eee0 100%);color:#123d2b;font:700 15px Arial,sans-serif;box-sizing:border-box;border-bottom:1px solid #c5e3d1";
+    const heading = document.createElement("span");
+    heading.textContent = "KPI Center — Staff Preview";
+    const close = document.createElement("button");
+    close.type = "button";
+    close.textContent = "Close ×";
+    close.style.cssText = "border:0;border-radius:999px;padding:8px 13px;background:#c9232b;color:#fff;font:700 13px Arial,sans-serif;white-space:nowrap;cursor:pointer";
+    close.addEventListener("click", closeKpiPreviewPortal);
+    topbar.append(heading, close);
+
+    const frame = document.createElement("iframe");
+    frame.title = "Read-only KPI Center staff preview";
+    const bootstrap = encodeURIComponent(JSON.stringify({ idToken, staffId: kpiPreviewStaff.staffId }));
+    frame.src = LBS_KPI_PREVIEW_URL + "&staffId=" + encodeURIComponent(kpiPreviewStaff.staffId) + "#auth=" + bootstrap;
+    frame.setAttribute("referrerpolicy", "no-referrer");
+    frame.style.cssText = "width:100%;height:100%;min-height:0;border:0;flex:1;background:#f4f8f5";
+    kpiPreviewFrame = frame;
+    panel.append(topbar, frame);
+    overlay.append(panel);
+
+    if (window.matchMedia("(max-width: 600px)").matches) {
+      overlay.style.padding = "0";
+      panel.style.width = "100%";
+      panel.style.height = "100dvh";
+      panel.style.borderRadius = "0";
+      topbar.style.height = "52px";
+      topbar.style.minHeight = "52px";
+      topbar.style.flexBasis = "52px";
+      topbar.style.padding = "0 12px";
+      topbar.style.fontSize = "14px";
+      close.style.padding = "7px 11px";
+      close.style.fontSize = "12px";
+    }
+    overlay.addEventListener("click", event => {
+      if (event.target === overlay) closeKpiPreviewPortal();
+    });
+    document.addEventListener("keydown", handleKpiPreviewEscape);
+    kpiPreviewModal = overlay;
+    document.body.append(overlay);
+    document.body.style.overflow = "hidden";
   } catch (error) {
-    console.error("KPI preview authentication handoff failed:", error);
+    kpiPreviewStaff = null;
+    kpiPreviewFrame = null;
+    alert(error && error.message ? error.message : "Unable to open KPI preview. Please try again.");
+  } finally {
+    kpiPreviewOpening = false;
   }
-});
+}
+
+// No message listener is required for KPI preview authentication.
+// The iframe receives its signed-in context through its URL fragment and
+// the Apps Script backend independently verifies the Firebase ID token.
 
 /* ==========================================
    ATTENDANCE RECORD
