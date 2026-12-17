@@ -1506,6 +1506,7 @@ let kpiPreviewModal = null;
 let kpiPreviewFrame = null;
 let kpiPreviewStaff = null;
 let kpiPreviewOpening = false;
+let kpiPreviewAuthSent = false;
 
 function closeKpiPreviewPortal() {
   if (kpiPreviewModal) kpiPreviewModal.remove();
@@ -1513,6 +1514,7 @@ function closeKpiPreviewPortal() {
   kpiPreviewFrame = null;
   kpiPreviewStaff = null;
   kpiPreviewOpening = false;
+  kpiPreviewAuthSent = false;
   document.body.style.overflow = "";
   document.removeEventListener("keydown", handleKpiPreviewEscape);
 }
@@ -1532,12 +1534,11 @@ async function openKpiPreviewPortal(previewStaff) {
     return;
   }
 
-  // New bootstrap design: obtain the signed-in Super Admin token BEFORE
-  // creating the Apps Script frame, then pass it in the URL fragment.
-  // URL fragments are not sent to Google's servers in HTTP requests and are
-  // readable only by the page loaded in that frame. This removes the fragile
-  // READY/AUTH postMessage handshake entirely.
+  // The preview uses the same READY/AUTH postMessage pattern as the
+  // working Attendance Record preview. The iframe requests authentication
+  // only after the Apps Script page is loaded; no token is placed in the URL.
   kpiPreviewOpening = true;
+  kpiPreviewAuthSent = false;
   try {
     const user = auth.currentUser;
     if (!user) throw new Error("Your sign-in session has ended. Please sign in again.");
@@ -1574,17 +1575,6 @@ async function openKpiPreviewPortal(previewStaff) {
 
     const frame = document.createElement("iframe");
     frame.title = "Read-only KPI Center staff preview";
-    // Send the one-time authentication payload after the Apps Script page finishes
-    // loading. Google Apps Script may redirect to a googleusercontent.com origin,
-    // which can discard URL fragments; postMessage avoids relying on URL fragments.
-    frame.addEventListener("load", () => {
-      if (!frame.contentWindow) return;
-      frame.contentWindow.postMessage({
-        type: "LBS_KPI_PREVIEW_BOOTSTRAP",
-        idToken,
-        staffId: kpiPreviewStaff.staffId
-      }, "*");
-    });
     frame.src = LBS_KPI_PREVIEW_URL + "&staffId=" + encodeURIComponent(kpiPreviewStaff.staffId);
     frame.setAttribute("referrerpolicy", "no-referrer");
     frame.style.cssText = "width:100%;height:100%;min-height:0;border:0;flex:1;background:#f4f8f5";
@@ -1621,9 +1611,48 @@ async function openKpiPreviewPortal(previewStaff) {
   }
 }
 
-// No message listener is required for KPI preview authentication.
-// The iframe receives its signed-in context through its URL fragment and
-// the Apps Script backend independently verifies the Firebase ID token.
+/* Secure KPI preview authentication handoff.
+   The iframe sends READY after its Apps Script page loads. We respond only
+   to that exact iframe and only from a Google Apps Script origin. */
+window.addEventListener("message", async event => {
+  if (!kpiPreviewModal || !kpiPreviewFrame ||
+      event.source !== kpiPreviewFrame.contentWindow ||
+      !event.data || typeof event.data !== "object" ||
+      event.data.type !== "LBS_KPI_PREVIEW_READY") return;
+
+  const host = (() => {
+    try { return new URL(event.origin).hostname; }
+    catch (_) { return ""; }
+  })();
+  const isGoogleAppsScriptOrigin =
+    host === "script.google.com" ||
+    host === "script.googleusercontent.com" ||
+    host.endsWith(".googleusercontent.com");
+  if (!isGoogleAppsScriptOrigin) return;
+
+  const requestedStaffId = String(event.data.staffId || "").trim().toUpperCase();
+  if (!kpiPreviewStaff || requestedStaffId !== kpiPreviewStaff.staffId) return;
+  if (kpiPreviewAuthSent) return;
+  kpiPreviewAuthSent = true;
+
+  try {
+    const user = auth.currentUser;
+    if (!user || currentGreetingAccount?.role !== "superAdmin") {
+      throw new Error("Only an active Super Admin can open this preview.");
+    }
+    const idToken = await user.getIdToken();
+    if (!kpiPreviewModal || !kpiPreviewFrame ||
+        event.source !== kpiPreviewFrame.contentWindow) return;
+    event.source.postMessage({
+      type: "LBS_KPI_PREVIEW_AUTH",
+      idToken,
+      staffId: kpiPreviewStaff.staffId
+    }, event.origin);
+  } catch (error) {
+    kpiPreviewAuthSent = false;
+    console.error("KPI preview authentication handoff failed:", error);
+  }
+});
 
 /* ==========================================
    ATTENDANCE RECORD
