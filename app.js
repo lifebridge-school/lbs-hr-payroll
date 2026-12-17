@@ -416,19 +416,22 @@ function displayDashboard(user, account) {
   currentGreetingAccount = { name: displayName, role: account.role };
   updateDashboardGreeting(currentGreetingAccount);
 
-  /* Management tools are shown only to the roles explicitly authorized for them. */
+  /* Leave approval is available to all active Super Admin accounts and
+     only the two specifically authorized Brand Managers. */
   const isSuperAdmin = account.role === "superAdmin";
   const managerEmail = String(user.email || account.email || "").trim().toLowerCase();
-  const isAuthorizedLeaveManager = [
+  const isAuthorizedBrandManager = [
     "sohanhon.97@gmail.com",
     "lysovannarath001@gmail.com"
-  ].includes(managerEmail);
+  ].includes(managerEmail) &&
+    (account.role === "brandManager" || account.role === "admin");
+  const canManageLeave = isSuperAdmin || isAuthorizedBrandManager;
 
-  managementSection.hidden = !(isSuperAdmin || isAuthorizedLeaveManager);
+  managementSection.hidden = !(canManageLeave || isSuperAdmin);
   if (managementServices) {
     managementServices.innerHTML = "";
 
-    if (isAuthorizedLeaveManager) {
+    if (canManageLeave) {
       const leaveApprovalButton = document.createElement("button");
       leaveApprovalButton.type = "button";
       leaveApprovalButton.className = "service-item";
@@ -436,7 +439,7 @@ function displayDashboard(user, account) {
       leaveApprovalButton.innerHTML =
         '<span aria-hidden="true" style="display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#fff;color:#176b42;box-shadow:0 2px 8px rgba(0,0,0,.08)">' +
         '<svg viewBox="0 0 48 48" width="30" height="30"><path d="M10 7h28v34H10zM16 16h16M16 23h16M16 30h8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="m27 32 4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
-        '<p>Leave Approval</p><span class="coming-soon-label">Authorized Manager Only</span>';
+        '<p>Approve Leave Request</p><span class="coming-soon-label">Authorized Management Only</span>';
       managementServices.appendChild(leaveApprovalButton);
     }
 
@@ -1810,7 +1813,7 @@ document.addEventListener("click", event => {
 /* ==========================================
    LBS LEAVE MANAGEMENT PORTAL
    Uses the separate LBS Leave Management Apps Script deployment.
-   Only the two approved manager email addresses can open the manager page.
+   Only active Super Admin accounts and the two approved Brand Managers can open the manager page.
 ========================================== */
 
 const LBS_LEAVE_PORTAL_BASE_URL =
@@ -1828,9 +1831,15 @@ let leaveOpening = false;
 let leaveCurrentView = "teacher";
 
 function isAuthorizedLeaveManagerEmail(email) {
-  return LBS_LEAVE_MANAGER_EMAILS.includes(
-    String(email || "").trim().toLowerCase()
-  );
+  const normalizedEmail = String(email || "").trim().toLowerCase();
+  const signedInEmail = String(auth.currentUser?.email || "").trim().toLowerCase();
+  const isSignedInSuperAdmin =
+    normalizedEmail !== "" &&
+    normalizedEmail === signedInEmail &&
+    currentGreetingAccount?.role === "superAdmin";
+
+  return LBS_LEAVE_MANAGER_EMAILS.includes(normalizedEmail) ||
+    isSignedInSuperAdmin;
 }
 
 function closeLeavePortal() {
@@ -1861,7 +1870,7 @@ function openLeavePortal(requestedView = "auto") {
   const view = requestedView === "manager" ? "manager" : "teacher";
 
   if (view === "manager" && !isManager) {
-    alert("This leave approval page is available only to the two authorized LBS managers.");
+    alert("This leave approval page is available only to authorized Super Admins and Brand Managers.");
     return;
   }
 
@@ -2001,7 +2010,7 @@ document.addEventListener("click", event => {
   openLeavePortal("teacher");
 });
 
-/* Open Leave Approval from the manager-only Management tile. */
+/* Open Approve Leave Request from the authorized Management tile. */
 document.addEventListener("click", event => {
   const managerTile = event.target instanceof Element
     ? event.target.closest('[data-action="leave-manager"]')
