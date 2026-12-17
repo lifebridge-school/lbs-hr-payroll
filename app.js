@@ -1020,6 +1020,8 @@ if (auth.currentUser) ensureAttendancePreconnection(auth.currentUser);
 
 const LBS_KPI_PORTAL_URL =
   "https://script.google.com/macros/s/AKfycbyVDisIlR8jfOuu5grPE7ngrUxDmARsbxEB5drZQyYrb7nkhKIqSO30GbSXYtHUeUTF/exec?view=portal";
+const LBS_KPI_PREVIEW_URL =
+  "https://script.google.com/macros/s/AKfycbyVDisIlR8jfOuu5grPE7ngrUxDmARsbxEB5drZQyYrb7nkhKIqSO30GbSXYtHUeUTF/exec?view=kpiPreview";
 const LBS_KPI_MANAGER_URL =
   "https://script.google.com/macros/s/AKfycbyVDisIlR8jfOuu5grPE7ngrUxDmARsbxEB5drZQyYrb7nkhKIqSO30GbSXYtHUeUTF/exec?view=manager";
 
@@ -1231,6 +1233,20 @@ function createStaffPreviewModal() {
     });
     clone.style.pointerEvents = "none";
     clone.style.userSelect = "none";
+    const kpiPreviewTile = clone.querySelector('[data-service="kpi"]');
+    if (kpiPreviewTile) {
+      kpiPreviewTile.disabled = false;
+      kpiPreviewTile.removeAttribute("disabled");
+      kpiPreviewTile.removeAttribute("aria-disabled");
+      kpiPreviewTile.tabIndex = 0;
+      kpiPreviewTile.style.pointerEvents = "auto";
+      kpiPreviewTile.style.cursor = "pointer";
+      kpiPreviewTile.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        openKpiPreviewPortal({ staffId: staff.staffId, name: staff.name });
+      });
+    }
     const attendancePreviewTile = clone.querySelector('[data-service="attendanceRecord"]');
     if (attendancePreviewTile) {
       attendancePreviewTile.disabled = false;
@@ -1247,7 +1263,7 @@ function createStaffPreviewModal() {
     }
     info.append(document.createElement("br"));
     const disclaimer = document.createElement("span");
-    disclaimer.textContent = " Services and tiles are shown for layout preview only. Personal attendance, KPI, payslip, and leave records are not loaded.";
+    disclaimer.textContent = " Services are available in read-only preview where supported. Attendance Record and KPI Center open the selected staff member’s information. Payslip and leave previews are not enabled yet.";
     disclaimer.style.color = "#6c786f";
     info.append(disclaimer);
     previewArea.append(info, clone);
@@ -1481,6 +1497,113 @@ document.addEventListener("click", event => {
   if (!kpiLink) return;
   event.preventDefault();
   openKpiPortal();
+});
+
+/* ==========================================
+   SUPER ADMIN: READ-ONLY KPI CENTER PREVIEW
+========================================== */
+let kpiPreviewModal = null;
+let kpiPreviewFrame = null;
+let kpiPreviewStaff = null;
+let kpiPreviewOpening = false;
+
+function closeKpiPreviewPortal() {
+  if (kpiPreviewModal) kpiPreviewModal.remove();
+  kpiPreviewModal = null;
+  kpiPreviewFrame = null;
+  kpiPreviewStaff = null;
+  kpiPreviewOpening = false;
+  document.body.style.overflow = "";
+  document.removeEventListener("keydown", handleKpiPreviewEscape);
+}
+
+function handleKpiPreviewEscape(event) {
+  if (event.key === "Escape" && kpiPreviewModal) closeKpiPreviewPortal();
+}
+
+function openKpiPreviewPortal(previewStaff) {
+  if (kpiPreviewOpening || kpiPreviewModal) return;
+  if (!auth.currentUser || currentGreetingAccount?.role !== "superAdmin") {
+    alert("Only an active Super Admin can preview another staff member’s KPI Center.");
+    return;
+  }
+  if (!previewStaff || !previewStaff.staffId) {
+    alert("Please select a staff member first.");
+    return;
+  }
+  kpiPreviewOpening = true;
+  kpiPreviewStaff = previewStaff;
+
+  const overlay = document.createElement("div");
+  overlay.id = "lbsKpiPreviewModal";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", "Staff KPI Center Preview");
+  overlay.style.cssText = "position:fixed;inset:0;z-index:100030;background:rgba(15,25,20,.72);display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box";
+
+  const panel = document.createElement("div");
+  panel.style.cssText = "width:min(100%,760px);height:min(94vh,950px);height:min(94dvh,950px);background:#f4f8f5;border-radius:18px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.28);display:flex;flex-direction:column";
+
+  const topbar = document.createElement("div");
+  topbar.style.cssText = "height:54px;min-height:54px;flex:0 0 54px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px;background:linear-gradient(110deg,#e8f7ee 0%,#d4eee0 100%);color:#123d2b;font:700 15px Arial,sans-serif;box-sizing:border-box;border-bottom:1px solid #c5e3d1";
+  const heading = document.createElement("span");
+  heading.textContent = "KPI Center — Staff Preview";
+  const close = document.createElement("button");
+  close.type = "button";
+  close.textContent = "Close ×";
+  close.style.cssText = "border:0;border-radius:999px;padding:8px 13px;background:#c9232b;color:#fff;font:700 13px Arial,sans-serif;white-space:nowrap;cursor:pointer";
+  close.addEventListener("click", closeKpiPreviewPortal);
+  topbar.append(heading, close);
+
+  const frame = document.createElement("iframe");
+  frame.title = "Read-only KPI Center staff preview";
+  frame.src = LBS_KPI_PREVIEW_URL + "&staffId=" + encodeURIComponent(previewStaff.staffId);
+  frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+  frame.style.cssText = "width:100%;height:100%;min-height:0;border:0;flex:1;background:#f4f8f5";
+  kpiPreviewFrame = frame;
+  panel.append(topbar, frame);
+  overlay.append(panel);
+
+  if (window.matchMedia("(max-width: 600px)").matches) {
+    overlay.style.padding = "0";
+    panel.style.width = "100%";
+    panel.style.height = "100dvh";
+    panel.style.borderRadius = "0";
+    topbar.style.height = "52px";
+    topbar.style.minHeight = "52px";
+    topbar.style.flexBasis = "52px";
+    topbar.style.padding = "0 12px";
+    topbar.style.fontSize = "14px";
+    close.style.padding = "7px 11px";
+    close.style.fontSize = "12px";
+  }
+  overlay.addEventListener("click", event => {
+    if (event.target === overlay) closeKpiPreviewPortal();
+  });
+  document.addEventListener("keydown", handleKpiPreviewEscape);
+  kpiPreviewModal = overlay;
+  document.body.append(overlay);
+  document.body.style.overflow = "hidden";
+  kpiPreviewOpening = false;
+}
+
+window.addEventListener("message", async event => {
+  if (!kpiPreviewModal || !event.source || !event.data || typeof event.data !== "object") return;
+  const host = (() => { try { return new URL(event.origin).hostname; } catch (_) { return ""; } })();
+  const trusted = host === "script.google.com" || host === "script.googleusercontent.com" || host.endsWith(".googleusercontent.com");
+  if (!trusted) return;
+  if (event.data.type === "LBS_KPI_PREVIEW_BACK") { closeKpiPreviewPortal(); return; }
+  if (event.data.type !== "LBS_KPI_PREVIEW_READY") return;
+  if (!kpiPreviewStaff || String(event.data.staffId || "").toUpperCase() !== String(kpiPreviewStaff.staffId).toUpperCase()) return;
+  try {
+    const user = auth.currentUser;
+    if (!user) throw new Error("Your sign-in session has ended. Please sign in again.");
+    const idToken = await user.getIdToken();
+    if (!kpiPreviewModal) return;
+    event.source.postMessage({ type: "LBS_KPI_PREVIEW_AUTH", idToken, staffId: kpiPreviewStaff.staffId }, event.origin);
+  } catch (error) {
+    console.error("KPI preview authentication handoff failed:", error);
+  }
 });
 
 /* ==========================================
