@@ -619,7 +619,7 @@ onAuthStateChanged(auth, async (user) => {
   if (!user) {
 
     checkingUser = false;
-
+    clearCachedServiceFramesOnSignOut();
     showLoginView();
 
     return;
@@ -641,9 +641,8 @@ onAuthStateChanged(auth, async (user) => {
 
     displayDashboard(user, account);
 
-    // Start the secure attendance connection immediately after LBSHR
-    // has verified the signed-in staff account. Do not wait for a tile click.
-    ensureAttendancePreconnection(user);
+    // Attendance Scanner connects only when the user opens Attendance.
+    // This keeps the initial dashboard login lightweight.
 
     console.log("Verified account:", {
       uid: user.uid,
@@ -874,46 +873,46 @@ function showAttendanceScanner() {
   overlay.setAttribute("role", "dialog");
   overlay.setAttribute("aria-modal", "true");
   overlay.setAttribute("aria-label", "LBS HR & Payroll");
-  overlay.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(15,25,20,.72);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box";
+  overlay.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(15,25,20,.72);display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top,6px) 8px env(safe-area-inset-bottom,6px);box-sizing:border-box";
 
   const panel = document.createElement("div");
-  panel.style.cssText = "position:relative;width:min(100%,600px);height:min(94vh,900px);background:#f4f8f5;border-radius:16px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.28);display:flex;flex-direction:column";
+  panel.style.cssText = "position:relative;width:min(100%,600px);height:min(96vh,900px);height:min(96dvh,900px);max-height:96dvh;min-height:0;background:#f4f8f5;border-radius:14px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.28);display:flex;flex-direction:column";
 
   const topbar = document.createElement("div");
-  topbar.style.cssText = "height:52px;flex:0 0 52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#176b42;color:#fff;font:600 15px Arial,sans-serif;box-sizing:border-box";
+  topbar.style.cssText = "height:48px;min-height:48px;flex:0 0 48px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;background:#176b42;color:#fff;font:600 14px Arial,sans-serif;box-sizing:border-box";
   const heading = document.createElement("span");
   heading.textContent = "LBS HR & Payroll";
   const closeButton = document.createElement("button");
   closeButton.type = "button";
   closeButton.textContent = "< Back";
-  closeButton.style.cssText = "position:relative;z-index:100001;transform:translateY(8px);border:0;border-radius:7px;padding:8px 12px;background:rgba(255,255,255,.20);color:#fff;font:700 13px Arial,sans-serif;line-height:1.2;white-space:nowrap;cursor:pointer;touch-action:manipulation";
+  closeButton.style.cssText = "flex:0 0 auto;border:0;border-radius:7px;padding:7px 10px;background:rgba(255,255,255,.16);color:#fff;font:600 13px Arial,sans-serif;line-height:1.2;white-space:nowrap;cursor:pointer";
   closeButton.addEventListener("click", closeAttendanceScanner);
-  topbar.append(closeButton, heading);
+  topbar.append(heading, closeButton);
 
   const cameraPanel = document.createElement("div");
-  cameraPanel.style.cssText = "flex:0 0 auto;padding:12px 16px;background:#f4f8f5;border-bottom:1px solid #dce7df";
+  cameraPanel.style.cssText = "flex:0 0 auto;min-width:0;padding:8px 10px;background:#f4f8f5;border-bottom:1px solid #dce7df;box-sizing:border-box";
   const cameraTitle = document.createElement("div");
   cameraTitle.textContent = "1. Scan the attendance QR code";
-  cameraTitle.style.cssText = "font:700 14px Arial,sans-serif;color:#105333;margin-bottom:8px";
+  cameraTitle.style.cssText = "font:700 13px Arial,sans-serif;color:#105333;margin-bottom:5px";
   const reader = document.createElement("div");
   reader.id = "lbsParentQrReader";
-  reader.style.cssText = "display:none;width:100%;height:clamp(220px,38vh,340px);overflow:hidden;border-radius:10px;background:#111;position:relative";
+  reader.style.cssText = "display:none;width:100%;height:clamp(135px,24vh,220px);max-height:24dvh;min-height:120px;overflow:hidden;border-radius:9px;background:#111;position:relative";
   const startButton = document.createElement("button");
   startButton.id = "lbsAttendanceStartCamera";
   startButton.type = "button";
   startButton.textContent = "Open Camera & Scan QR Code";
-  startButton.style.cssText = "display:block;width:100%;border:0;border-radius:9px;padding:12px;background:#176b42;color:#fff;font:700 14px Arial,sans-serif;cursor:pointer;margin-top:8px";
+  startButton.style.cssText = "display:block;width:100%;min-height:40px;border:0;border-radius:8px;padding:9px 10px;background:#176b42;color:#fff;font:700 13px Arial,sans-serif;line-height:1.25;cursor:pointer;margin-top:5px;box-sizing:border-box";
   startButton.addEventListener("click", startAttendanceCamera);
 
   const cameraStatus = document.createElement("div");
   cameraStatus.id = "lbsAttendanceCameraStatus";
   cameraStatus.textContent = attendanceAccountConnected ? "Your LBS HR & Payroll account is connected. Opening camera…" : "Please wait while your LBS HR & Payroll account connects securely. The camera will open automatically.";
-  cameraStatus.style.cssText = "font:13px Arial,sans-serif;color:#52645a;background:#fff;border-radius:8px;padding:9px;margin-top:8px";
+  cameraStatus.style.cssText = "font:12px/1.35 Arial,sans-serif;color:#52645a;background:#fff;border-radius:7px;padding:7px 8px;margin-top:6px;box-sizing:border-box";
   const stopButton = document.createElement("button");
   stopButton.id = "lbsAttendanceStopCamera";
   stopButton.type = "button";
   stopButton.textContent = "Stop Camera";
-  stopButton.style.cssText = "display:none;width:100%;border:1px solid #dce7df;border-radius:9px;padding:10px;background:#edf5ef;color:#105333;font:700 14px Arial,sans-serif;cursor:pointer;margin-top:8px";
+  stopButton.style.cssText = "display:none;width:100%;min-height:38px;border:1px solid #dce7df;border-radius:8px;padding:8px;background:#edf5ef;color:#105333;font:700 13px Arial,sans-serif;cursor:pointer;margin-top:6px;box-sizing:border-box";
   stopButton.addEventListener("click", stopAttendanceCamera);
   const cameraStyle = document.createElement("style");
   cameraStyle.textContent = `#lbsParentQrReader video{width:100%!important;height:100%!important;object-fit:contain!important}#lbsParentQrReader canvas{max-width:100%!important}`;
@@ -921,7 +920,7 @@ function showAttendanceScanner() {
 
   if (attendanceFrame) {
     attendanceFrame.removeAttribute("aria-hidden");
-    attendanceFrame.style.cssText = "width:100%;min-height:260px;border:0;flex:1;background:#f4f8f5";
+    attendanceFrame.style.cssText = "width:100%;height:100%;min-height:0;min-width:0;border:0;flex:1 1 0;background:#f4f8f5";
   }
   panel.append(topbar, cameraPanel);
   if (attendanceFrame) panel.append(attendanceFrame);
@@ -1041,8 +1040,8 @@ document.addEventListener("click", event => {
   showAttendanceScanner();
 });
 
-// Begin the connection immediately when an already signed-in staff dashboard loads.
-if (auth.currentUser) ensureAttendancePreconnection(auth.currentUser);
+// Do not pre-connect the Attendance Scanner during dashboard startup.
+// showAttendanceScanner() starts the secure connection only when requested.
 
 
 /* ==========================================
@@ -1063,10 +1062,9 @@ let kpiManagerFrame = null;
 let kpiManagerBackendWindow = null;
 
 function closeKpiManagerDashboard() {
-  if (kpiManagerModal) kpiManagerModal.remove();
-  kpiManagerModal = null;
-  kpiManagerFrame = null;
-  kpiManagerBackendWindow = null;
+  // Keep the iframe alive so reopening KPI Approval does not reload Apps Script
+  // or repeat its authentication handshake during the same signed-in session.
+  if (kpiManagerModal) kpiManagerModal.style.display = "none";
   document.body.style.overflow = "";
   document.removeEventListener("keydown", handleKpiManagerEscape);
 }
@@ -1076,13 +1074,19 @@ function handleKpiManagerEscape(event) {
 }
 
 function openKpiManagerDashboard() {
-  if (kpiManagerModal || kpiManagerFrame) return;
   if (!auth.currentUser) {
     alert("Please sign in to LBS HR & Payroll first.");
     return;
   }
   if (currentGreetingAccount?.role !== "superAdmin") {
     alert("Only LBS Super Admin accounts can access KPI approval.");
+    return;
+  }
+
+  if (kpiManagerModal) {
+    kpiManagerModal.style.display = "flex";
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", handleKpiManagerEscape);
     return;
   }
 
@@ -1363,10 +1367,9 @@ let kpiBackendWindow = null;
 let kpiOpening = false;
 
 function closeKpiPortal() {
-  if (kpiModal) kpiModal.remove();
-  kpiModal = null;
-  kpiFrame = null;
-  kpiBackendWindow = null;
+  // Preserve the live KPI iframe. Reopening it in this login session is instant
+  // and does not repeat the portal's initial identity/settings/records bootstrap.
+  if (kpiModal) kpiModal.style.display = "none";
   kpiOpening = false;
   document.body.style.overflow = "";
   document.removeEventListener("keydown", handleKpiEscape);
@@ -1379,10 +1382,24 @@ function handleKpiEscape(event) {
 }
 
 function openKpiPortal() {
-  if (kpiOpening || kpiModal) return;
+  if (kpiOpening) return;
 
   if (!auth.currentUser) {
     alert("Please sign in to LBS HR & Payroll first.");
+    return;
+  }
+
+  if (kpiModal) {
+    kpiModal.style.display = "flex";
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", handleKpiEscape);
+    // Ask the already-authenticated portal to refresh its records without
+    // repeating the Firebase token handshake.
+    try {
+      kpiFrame?.contentWindow?.postMessage({ type: "LBS_KPI_REFRESH" }, "*");
+    } catch (error) {
+      console.debug("KPI refresh request could not be sent:", error);
+    }
     return;
   }
 
@@ -1663,11 +1680,9 @@ let attendanceRecordOpening = false;
 let attendanceRecordPreviewStaff = null;
 
 function closeAttendanceRecordPortal() {
-  if (attendanceRecordModal) attendanceRecordModal.remove();
-  attendanceRecordModal = null;
-  attendanceRecordFrame = null;
+  // Keep the portal document and its verified session alive until sign-out.
+  if (attendanceRecordModal) attendanceRecordModal.style.display = "none";
   attendanceRecordOpening = false;
-  attendanceRecordPreviewStaff = null;
   document.body.style.overflow = "";
   document.removeEventListener("keydown", handleAttendanceRecordEscape);
 }
@@ -1679,11 +1694,25 @@ function handleAttendanceRecordEscape(event) {
 }
 
 function openAttendanceRecordPortal(previewStaff = null) {
-  if (attendanceRecordOpening || attendanceRecordModal) return;
+  if (attendanceRecordOpening) return;
 
   if (!auth.currentUser) {
     alert("Please sign in first.");
     return;
+  }
+
+  const requestedPreviewId = previewStaff?.staffId || "";
+  const cachedPreviewId = attendanceRecordPreviewStaff?.staffId || "";
+  if (attendanceRecordModal && requestedPreviewId === cachedPreviewId) {
+    attendanceRecordModal.style.display = "flex";
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", handleAttendanceRecordEscape);
+    return;
+  }
+  if (attendanceRecordModal) {
+    attendanceRecordModal.remove();
+    attendanceRecordModal = null;
+    attendanceRecordFrame = null;
   }
 
   attendanceRecordOpening = true;
@@ -1856,12 +1885,10 @@ function isAuthorizedLeaveManagerEmail(email) {
 }
 
 function closeLeavePortal() {
-  if (leaveModal) leaveModal.remove();
-  leaveModal = null;
-  leaveFrame = null;
-  leaveBackendWindow = null;
+  // Retain the authenticated leave page so returning to it does not reload
+  // Apps Script or repeat the same session handshake.
+  if (leaveModal) leaveModal.style.display = "none";
   leaveOpening = false;
-  leaveCurrentView = "teacher";
   document.body.style.overflow = "";
   document.removeEventListener("keydown", handleLeavePortalEscape);
 }
@@ -1871,7 +1898,7 @@ function handleLeavePortalEscape(event) {
 }
 
 function openLeavePortal(requestedView = "auto") {
-  if (leaveOpening || leaveModal) return;
+  if (leaveOpening) return;
 
   const user = auth.currentUser;
   if (!user) {
@@ -1885,6 +1912,19 @@ function openLeavePortal(requestedView = "auto") {
   if (view === "manager" && !isManager) {
     alert("This leave approval page is available only to authorized Super Admins and Brand Managers.");
     return;
+  }
+
+  if (leaveModal && leaveCurrentView === view) {
+    leaveModal.style.display = "flex";
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", handleLeavePortalEscape);
+    return;
+  }
+  if (leaveModal && leaveCurrentView !== view) {
+    leaveModal.remove();
+    leaveModal = null;
+    leaveFrame = null;
+    leaveBackendWindow = null;
   }
 
   leaveOpening = true;
@@ -2032,3 +2072,43 @@ document.addEventListener("click", event => {
   event.preventDefault();
   openLeavePortal("manager");
 });
+
+/* Destroy retained service pages on sign-out so another person using the same
+   device cannot see the previous staff member's cached information. */
+function clearCachedServiceFramesOnSignOut() {
+  [kpiManagerModal, kpiModal, kpiPreviewModal, attendanceRecordModal, leaveModal]
+    .forEach(modal => { if (modal) modal.remove(); });
+
+  kpiManagerModal = null;
+  kpiManagerFrame = null;
+  kpiManagerBackendWindow = null;
+  kpiModal = null;
+  kpiFrame = null;
+  kpiBackendWindow = null;
+  kpiPreviewModal = null;
+  kpiPreviewFrame = null;
+  kpiPreviewStaff = null;
+  attendanceRecordModal = null;
+  attendanceRecordFrame = null;
+  attendanceRecordPreviewStaff = null;
+  leaveModal = null;
+  leaveFrame = null;
+  leaveBackendWindow = null;
+  leaveCurrentView = "teacher";
+
+  if (attendanceQrScanner && attendanceQrRunning) {
+    attendanceQrScanner.stop().catch(() => {});
+  }
+  if (attendanceModal) attendanceModal.remove();
+  if (attendancePreloadHost) attendancePreloadHost.remove();
+  attendanceModal = null;
+  attendanceFrame = null;
+  attendanceBackendWindow = null;
+  attendancePreloadHost = null;
+  attendanceAccountConnected = false;
+  attendanceConnectionStarting = false;
+  attendanceQrScanner = null;
+  attendanceQrRunning = false;
+  attendanceQrStarting = false;
+  document.body.style.overflow = "";
+}
