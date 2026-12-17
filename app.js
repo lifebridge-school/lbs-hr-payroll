@@ -810,6 +810,15 @@ async function startAttendanceCamera() {
         }
 
         await stopAttendanceCamera();
+
+        // Once a valid attendance QR code is read, remove the camera section
+        // completely so the attendance form can use the full phone screen.
+        const cameraPanel = document.getElementById("lbsAttendanceCameraPanel");
+        if (cameraPanel) cameraPanel.style.display = "none";
+        if (attendanceFrame) {
+          attendanceFrame.style.cssText = "width:100%;height:100%;min-height:0;min-width:0;border:0;flex:1 1 0;background:#f4f8f5";
+        }
+
         attendancePendingQrText = qrText;
         deliverAttendanceQrWhenReady();
 
@@ -834,6 +843,8 @@ async function startAttendanceCamera() {
       : (error.message || String(error));
     if (status) status.textContent = detail;
     if (reader) reader.style.display = "none";
+    const retryButton = document.getElementById("lbsAttendanceStartCamera");
+    if (retryButton) retryButton.style.display = "block";
     if (attendanceQrScanner) {
       try { await attendanceQrScanner.clear(); } catch (_) {}
     }
@@ -890,11 +901,12 @@ function showAttendanceScanner() {
   closeButton.type = "button";
   closeButton.textContent = "Close ✕";
   closeButton.setAttribute("aria-label", "Close attendance scanner");
-  closeButton.style.cssText = "flex:0 0 auto;border:0;border-radius:999px;padding:8px 13px;background:#c9232b;color:#fff;font:700 13px Arial,sans-serif;line-height:1.2;white-space:nowrap;cursor:pointer;box-shadow:0 2px 6px rgba(140,20,25,.22)";
+  closeButton.style.cssText = "flex:0 0 auto;border:0;border-radius:6px;padding:8px 13px;background:#c9232b;color:#fff;font:700 13px Arial,sans-serif;line-height:1.2;white-space:nowrap;cursor:pointer;box-shadow:0 2px 6px rgba(140,20,25,.22)";
   closeButton.addEventListener("click", closeAttendanceScanner);
   topbar.append(heading, closeButton);
 
   const cameraPanel = document.createElement("div");
+  cameraPanel.id = "lbsAttendanceCameraPanel";
   cameraPanel.style.cssText = "flex:1 1 auto;min-width:0;min-height:0;padding:10px 12px;background:#f4f8f5;border-bottom:1px solid #dce7df;box-sizing:border-box;overflow-y:auto";
   const cameraTitle = document.createElement("div");
   cameraTitle.textContent = "1. Scan the attendance QR code";
@@ -906,7 +918,7 @@ function showAttendanceScanner() {
   startButton.id = "lbsAttendanceStartCamera";
   startButton.type = "button";
   startButton.textContent = "Open Camera & Scan QR Code";
-  startButton.style.cssText = "display:block;width:100%;min-height:40px;border:0;border-radius:8px;padding:9px 10px;background:#176b42;color:#fff;font:700 13px Arial,sans-serif;line-height:1.25;cursor:pointer;margin-top:5px;box-sizing:border-box";
+  startButton.style.cssText = "display:none;width:100%;min-height:40px;border:0;border-radius:8px;padding:9px 10px;background:#176b42;color:#fff;font:700 13px Arial,sans-serif;line-height:1.25;cursor:pointer;margin-top:5px;box-sizing:border-box";
   startButton.addEventListener("click", startAttendanceCamera);
 
   const cameraStatus = document.createElement("div");
@@ -1449,7 +1461,7 @@ function openKpiPortal() {
   closeButton.setAttribute("aria-label", "Close KPI Center");
   closeButton.style.cssText =
     "flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;" +
-    "border:0;border-radius:999px;padding:8px 13px;background:#c9232b;color:#fff;" +
+    "border:0;border-radius:6px;padding:8px 13px;background:#c9232b;color:#fff;" +
     "font:700 13px Arial,sans-serif;line-height:1.15;white-space:nowrap;cursor:pointer;" +
     "box-shadow:0 2px 6px rgba(140,20,25,.22)";
   closeButton.addEventListener("click", closeKpiPortal);
@@ -1632,7 +1644,7 @@ async function openKpiPreviewPortal(previewStaff) {
     const close = document.createElement("button");
     close.type = "button";
     close.textContent = "Close ×";
-    close.style.cssText = "border:0;border-radius:999px;padding:8px 13px;background:#c9232b;color:#fff;font:700 13px Arial,sans-serif;white-space:nowrap;cursor:pointer";
+    close.style.cssText = "border:0;border-radius:6px;padding:8px 13px;background:#c9232b;color:#fff;font:700 13px Arial,sans-serif;white-space:nowrap;cursor:pointer";
     close.addEventListener("click", closeKpiPreviewPortal);
     topbar.append(heading, close);
 
