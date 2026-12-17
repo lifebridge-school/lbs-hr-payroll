@@ -416,11 +416,30 @@ function displayDashboard(user, account) {
   currentGreetingAccount = { name: displayName, role: account.role };
   updateDashboardGreeting(currentGreetingAccount);
 
-  /* Only Super Admin accounts receive the KPI approval dashboard entry. */
+  /* Management tools are shown only to the roles explicitly authorized for them. */
   const isSuperAdmin = account.role === "superAdmin";
-  managementSection.hidden = !isSuperAdmin;
+  const managerEmail = String(user.email || account.email || "").trim().toLowerCase();
+  const isAuthorizedLeaveManager = [
+    "sohanhon.97@gmail.com",
+    "lysovannarath001@gmail.com"
+  ].includes(managerEmail);
+
+  managementSection.hidden = !(isSuperAdmin || isAuthorizedLeaveManager);
   if (managementServices) {
     managementServices.innerHTML = "";
+
+    if (isAuthorizedLeaveManager) {
+      const leaveApprovalButton = document.createElement("button");
+      leaveApprovalButton.type = "button";
+      leaveApprovalButton.className = "service-item";
+      leaveApprovalButton.dataset.action = "leave-manager";
+      leaveApprovalButton.innerHTML =
+        '<span aria-hidden="true" style="display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#fff;color:#176b42;box-shadow:0 2px 8px rgba(0,0,0,.08)">' +
+        '<svg viewBox="0 0 48 48" width="30" height="30"><path d="M10 7h28v34H10zM16 16h16M16 23h16M16 30h8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="m27 32 4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
+        '<p>Leave Approval</p><span class="coming-soon-label">Authorized Manager Only</span>';
+      managementServices.appendChild(leaveApprovalButton);
+    }
+
     if (isSuperAdmin) {
       const approvalButton = document.createElement("button");
       approvalButton.type = "button";
@@ -1506,7 +1525,6 @@ let kpiPreviewModal = null;
 let kpiPreviewFrame = null;
 let kpiPreviewStaff = null;
 let kpiPreviewOpening = false;
-let kpiPreviewAuthSent = false;
 
 function closeKpiPreviewPortal() {
   if (kpiPreviewModal) kpiPreviewModal.remove();
@@ -1514,7 +1532,6 @@ function closeKpiPreviewPortal() {
   kpiPreviewFrame = null;
   kpiPreviewStaff = null;
   kpiPreviewOpening = false;
-  kpiPreviewAuthSent = false;
   document.body.style.overflow = "";
   document.removeEventListener("keydown", handleKpiPreviewEscape);
 }
@@ -1534,11 +1551,12 @@ async function openKpiPreviewPortal(previewStaff) {
     return;
   }
 
-  // The preview uses the same READY/AUTH postMessage pattern as the
-  // working Attendance Record preview. The iframe requests authentication
-  // only after the Apps Script page is loaded; no token is placed in the URL.
+  // New bootstrap design: obtain the signed-in Super Admin token BEFORE
+  // creating the Apps Script frame, then pass it in the URL fragment.
+  // URL fragments are not sent to Google's servers in HTTP requests and are
+  // readable only by the page loaded in that frame. This removes the fragile
+  // READY/AUTH postMessage handshake entirely.
   kpiPreviewOpening = true;
-  kpiPreviewAuthSent = false;
   try {
     const user = auth.currentUser;
     if (!user) throw new Error("Your sign-in session has ended. Please sign in again.");
@@ -1575,7 +1593,8 @@ async function openKpiPreviewPortal(previewStaff) {
 
     const frame = document.createElement("iframe");
     frame.title = "Read-only KPI Center staff preview";
-    frame.src = LBS_KPI_PREVIEW_URL + "&staffId=" + encodeURIComponent(kpiPreviewStaff.staffId);
+    const bootstrap = encodeURIComponent(JSON.stringify({ idToken, staffId: kpiPreviewStaff.staffId }));
+    frame.src = LBS_KPI_PREVIEW_URL + "&staffId=" + encodeURIComponent(kpiPreviewStaff.staffId) + "#auth=" + bootstrap;
     frame.setAttribute("referrerpolicy", "no-referrer");
     frame.style.cssText = "width:100%;height:100%;min-height:0;border:0;flex:1;background:#f4f8f5";
     kpiPreviewFrame = frame;
@@ -1611,48 +1630,9 @@ async function openKpiPreviewPortal(previewStaff) {
   }
 }
 
-/* Secure KPI preview authentication handoff.
-   The iframe sends READY after its Apps Script page loads. We respond only
-   to that exact iframe and only from a Google Apps Script origin. */
-window.addEventListener("message", async event => {
-  if (!kpiPreviewModal || !kpiPreviewFrame ||
-      event.source !== kpiPreviewFrame.contentWindow ||
-      !event.data || typeof event.data !== "object" ||
-      event.data.type !== "LBS_KPI_PREVIEW_READY") return;
-
-  const host = (() => {
-    try { return new URL(event.origin).hostname; }
-    catch (_) { return ""; }
-  })();
-  const isGoogleAppsScriptOrigin =
-    host === "script.google.com" ||
-    host === "script.googleusercontent.com" ||
-    host.endsWith(".googleusercontent.com");
-  if (!isGoogleAppsScriptOrigin) return;
-
-  const requestedStaffId = String(event.data.staffId || "").trim().toUpperCase();
-  if (!kpiPreviewStaff || requestedStaffId !== kpiPreviewStaff.staffId) return;
-  if (kpiPreviewAuthSent) return;
-  kpiPreviewAuthSent = true;
-
-  try {
-    const user = auth.currentUser;
-    if (!user || currentGreetingAccount?.role !== "superAdmin") {
-      throw new Error("Only an active Super Admin can open this preview.");
-    }
-    const idToken = await user.getIdToken();
-    if (!kpiPreviewModal || !kpiPreviewFrame ||
-        event.source !== kpiPreviewFrame.contentWindow) return;
-    event.source.postMessage({
-      type: "LBS_KPI_PREVIEW_AUTH",
-      idToken,
-      staffId: kpiPreviewStaff.staffId
-    }, event.origin);
-  } catch (error) {
-    kpiPreviewAuthSent = false;
-    console.error("KPI preview authentication handoff failed:", error);
-  }
-});
+// No message listener is required for KPI preview authentication.
+// The iframe receives its signed-in context through its URL fragment and
+// the Apps Script backend independently verifies the Firebase ID token.
 
 /* ==========================================
    ATTENDANCE RECORD
@@ -1826,3 +1806,207 @@ document.addEventListener("click", event => {
   openAttendanceRecordPortal();
 });
 
+
+/* ==========================================
+   LBS LEAVE MANAGEMENT PORTAL
+   Uses the separate LBS Leave Management Apps Script deployment.
+   Only the two approved manager email addresses can open the manager page.
+========================================== */
+
+const LBS_LEAVE_PORTAL_BASE_URL =
+  "https://script.google.com/macros/s/AKfycbzKp3SytFRoftgsawVg4VVN-wtzJSnc8zjXzFdokIEStN6rr4K_xqCKYti8Td5CfdVDfQ/exec";
+
+const LBS_LEAVE_MANAGER_EMAILS = [
+  "sohanhon.97@gmail.com",
+  "lysovannarath001@gmail.com"
+];
+
+let leaveModal = null;
+let leaveFrame = null;
+let leaveBackendWindow = null;
+let leaveOpening = false;
+let leaveCurrentView = "teacher";
+
+function isAuthorizedLeaveManagerEmail(email) {
+  return LBS_LEAVE_MANAGER_EMAILS.includes(
+    String(email || "").trim().toLowerCase()
+  );
+}
+
+function closeLeavePortal() {
+  if (leaveModal) leaveModal.remove();
+  leaveModal = null;
+  leaveFrame = null;
+  leaveBackendWindow = null;
+  leaveOpening = false;
+  leaveCurrentView = "teacher";
+  document.body.style.overflow = "";
+  document.removeEventListener("keydown", handleLeavePortalEscape);
+}
+
+function handleLeavePortalEscape(event) {
+  if (event.key === "Escape" && leaveModal) closeLeavePortal();
+}
+
+function openLeavePortal(requestedView = "auto") {
+  if (leaveOpening || leaveModal) return;
+
+  const user = auth.currentUser;
+  if (!user) {
+    alert("Please sign in to LBS HR & Payroll first.");
+    return;
+  }
+
+  const isManager = isAuthorizedLeaveManagerEmail(user.email);
+  const view = requestedView === "manager" ? "manager" : "teacher";
+
+  if (view === "manager" && !isManager) {
+    alert("This leave approval page is available only to the two authorized LBS managers.");
+    return;
+  }
+
+  leaveOpening = true;
+  leaveCurrentView = view;
+
+  const overlay = document.createElement("div");
+  overlay.id = "lbsLeaveModal";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", view === "manager" ? "LBS Leave Approval" : "LBS Leave Request");
+  overlay.style.cssText =
+    "position:fixed;inset:0;z-index:100002;background:rgba(15,25,20,.72);" +
+    "display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box";
+
+  const panel = document.createElement("div");
+  panel.style.cssText =
+    "width:min(100%,900px);height:min(95vh,1000px);height:min(95dvh,1000px);" +
+    "background:#f4f8f5;border-radius:18px;overflow:hidden;" +
+    "box-shadow:0 18px 60px rgba(0,0,0,.28);display:flex;flex-direction:column";
+
+  const topbar = document.createElement("div");
+  topbar.style.cssText =
+    "height:54px;min-height:54px;flex:0 0 54px;display:flex;align-items:center;" +
+    "justify-content:space-between;gap:10px;padding:0 16px;" +
+    "background:linear-gradient(110deg,#e8f7ee 0%,#d4eee0 100%);color:#123d2b;" +
+    "font:700 15px Arial,sans-serif;box-sizing:border-box;border-bottom:1px solid #c5e3d1";
+
+  const heading = document.createElement("span");
+  heading.textContent = view === "manager" ? "LBS Leave Approval" : "LBS Leave Request";
+
+  const closeButton = document.createElement("button");
+  closeButton.type = "button";
+  closeButton.textContent = "Close ×";
+  closeButton.setAttribute("aria-label", "Close Leave Management");
+  closeButton.style.cssText =
+    "flex:0 0 auto;border:0;border-radius:999px;padding:8px 13px;" +
+    "background:#c9232b;color:#fff;font:700 13px Arial,sans-serif;white-space:nowrap;cursor:pointer";
+  closeButton.addEventListener("click", closeLeavePortal);
+  topbar.append(heading, closeButton);
+
+  const frame = document.createElement("iframe");
+  frame.id = "lbsLeavePortalFrame";
+  frame.title = heading.textContent;
+  frame.src = LBS_LEAVE_PORTAL_BASE_URL + (view === "manager" ? "?view=manager" : "?view=teacher");
+  frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+  frame.style.cssText =
+    "width:100%;height:100%;min-height:0;border:0;flex:1;background:#f4f8f5";
+
+  leaveFrame = frame;
+  panel.append(topbar, frame);
+  overlay.append(panel);
+
+  if (window.matchMedia("(max-width: 600px)").matches) {
+    overlay.style.padding = "0";
+    panel.style.width = "100%";
+    panel.style.height = "100dvh";
+    panel.style.borderRadius = "0";
+    topbar.style.height = "52px";
+    topbar.style.minHeight = "52px";
+    topbar.style.flexBasis = "52px";
+    topbar.style.padding = "0 12px";
+    topbar.style.fontSize = "14px";
+    closeButton.style.padding = "7px 11px";
+    closeButton.style.fontSize = "12px";
+  }
+
+  overlay.addEventListener("click", event => {
+    if (event.target === overlay) closeLeavePortal();
+  });
+
+  document.addEventListener("keydown", handleLeavePortalEscape);
+  leaveModal = overlay;
+  document.body.append(overlay);
+  document.body.style.overflow = "hidden";
+  leaveOpening = false;
+}
+
+/* Firebase authentication handoff for the leave request and manager pages. */
+window.addEventListener("message", async event => {
+  if (!leaveModal || !event.source || !event.data ||
+      typeof event.data !== "object") return;
+
+  const host = (() => {
+    try { return new URL(event.origin).hostname; }
+    catch (_) { return ""; }
+  })();
+
+  const isGoogleAppsScriptOrigin =
+    host === "script.google.com" ||
+    host === "script.googleusercontent.com" ||
+    host.endsWith(".googleusercontent.com");
+
+  if (!isGoogleAppsScriptOrigin) return;
+
+  const messageType = String(event.data.type || "");
+  const isLeaveReadyMessage = [
+    "LBS_LEAVE_READY",
+    "LBS_LEAVE_MANAGER_READY",
+    "LBS_LEAVE_APPROVAL_READY"
+  ].includes(messageType);
+
+  if (!isLeaveReadyMessage) return;
+
+  // Do not hand an approval session to a non-manager, even if they alter the URL.
+  if (leaveCurrentView === "manager" &&
+      !isAuthorizedLeaveManagerEmail(auth.currentUser && auth.currentUser.email)) {
+    closeLeavePortal();
+    alert("Your account is not authorized to access Leave Approval.");
+    return;
+  }
+
+  try {
+    const user = auth.currentUser;
+    if (!user) throw new Error("Your LBS HR & Payroll session has ended. Please sign in again.");
+
+    const idToken = await user.getIdToken();
+    event.source.postMessage(
+      { type: "LBS_HR_PAYROLL_AUTH", idToken },
+      "*"
+    );
+    leaveBackendWindow = event.source;
+  } catch (error) {
+    console.error("LBS Leave authentication handoff failed:", error);
+    alert(error.message || "Unable to securely connect to LBS Leave Management.");
+  }
+});
+
+/* Open Leave Request from the Staff Services tile.
+   Managers can also submit their own leave request; approval is a separate tile. */
+document.addEventListener("click", event => {
+  const leaveTile = event.target instanceof Element
+    ? event.target.closest('[data-service="leave"]')
+    : null;
+  if (!leaveTile) return;
+  event.preventDefault();
+  openLeavePortal("teacher");
+});
+
+/* Open Leave Approval from the manager-only Management tile. */
+document.addEventListener("click", event => {
+  const managerTile = event.target instanceof Element
+    ? event.target.closest('[data-action="leave-manager"]')
+    : null;
+  if (!managerTile) return;
+  event.preventDefault();
+  openLeavePortal("manager");
+});
