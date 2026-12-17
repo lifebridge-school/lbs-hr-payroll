@@ -755,10 +755,8 @@ async function stopAttendanceCamera() {
   attendanceQrScanner = null;
   attendanceQrRunning = false;
   const stop = document.getElementById("lbsAttendanceStopCamera");
-  const start = document.getElementById("lbsAttendanceStartCamera");
   const reader = document.getElementById("lbsParentQrReader");
   if (stop) stop.style.display = "none";
-  if (start) start.style.display = "block";
   if (reader) reader.style.display = "none";
 }
 
@@ -814,9 +812,11 @@ async function startAttendanceCamera() {
         // Once a valid attendance QR code is read, remove the camera section
         // completely so the attendance form can use the full phone screen.
         const cameraPanel = document.getElementById("lbsAttendanceCameraPanel");
-        if (cameraPanel) cameraPanel.style.display = "none";
+        // Remove the entire camera panel from the layout (not just hide its video).
+        // This releases its flex space on small phone screens.
+        if (cameraPanel) cameraPanel.remove();
         if (attendanceFrame) {
-          attendanceFrame.style.cssText = "width:100%;height:100%;min-height:0;min-width:0;border:0;flex:1 1 0;background:#f4f8f5";
+          attendanceFrame.style.cssText = "display:block;width:100%;height:100%;min-height:0;min-width:0;border:0;flex:1 1 100%;background:#f4f8f5";
         }
 
         attendancePendingQrText = qrText;
@@ -829,9 +829,7 @@ async function startAttendanceCamera() {
     );
 
     attendanceQrRunning = true;
-    const startButton = document.getElementById("lbsAttendanceStartCamera");
     const stopButton = document.getElementById("lbsAttendanceStopCamera");
-    if (startButton) startButton.style.display = "none";
     if (stopButton) stopButton.style.display = "block";
 
     if (status) status.textContent =
@@ -843,8 +841,6 @@ async function startAttendanceCamera() {
       : (error.message || String(error));
     if (status) status.textContent = detail;
     if (reader) reader.style.display = "none";
-    const retryButton = document.getElementById("lbsAttendanceStartCamera");
-    if (retryButton) retryButton.style.display = "block";
     if (attendanceQrScanner) {
       try { await attendanceQrScanner.clear(); } catch (_) {}
     }
@@ -901,7 +897,7 @@ function showAttendanceScanner() {
   closeButton.type = "button";
   closeButton.textContent = "Close ✕";
   closeButton.setAttribute("aria-label", "Close attendance scanner");
-  closeButton.style.cssText = "flex:0 0 auto;border:0;border-radius:6px;padding:8px 13px;background:#c9232b;color:#fff;font:700 13px Arial,sans-serif;line-height:1.2;white-space:nowrap;cursor:pointer;box-shadow:0 2px 6px rgba(140,20,25,.22)";
+  closeButton.style.cssText = "flex:0 0 auto;border:0;border-radius:0;padding:8px 13px;background:#c9232b;color:#fff;font:700 13px Arial,sans-serif;line-height:1.2;white-space:nowrap;cursor:pointer;box-shadow:0 2px 6px rgba(140,20,25,.22)";
   closeButton.addEventListener("click", closeAttendanceScanner);
   topbar.append(heading, closeButton);
 
@@ -914,13 +910,6 @@ function showAttendanceScanner() {
   const reader = document.createElement("div");
   reader.id = "lbsParentQrReader";
   reader.style.cssText = "display:none;width:100%;height:clamp(280px,52vh,440px);max-height:54dvh;min-height:260px;overflow:hidden;border-radius:10px;background:#111;position:relative;flex:0 0 auto";
-  const startButton = document.createElement("button");
-  startButton.id = "lbsAttendanceStartCamera";
-  startButton.type = "button";
-  startButton.textContent = "Open Camera & Scan QR Code";
-  startButton.style.cssText = "display:none;width:100%;min-height:40px;border:0;border-radius:8px;padding:9px 10px;background:#176b42;color:#fff;font:700 13px Arial,sans-serif;line-height:1.25;cursor:pointer;margin-top:5px;box-sizing:border-box";
-  startButton.addEventListener("click", startAttendanceCamera);
-
   const cameraStatus = document.createElement("div");
   cameraStatus.id = "lbsAttendanceCameraStatus";
   cameraStatus.textContent = "Opening camera… Your account connection will continue in the background.";
@@ -933,7 +922,7 @@ function showAttendanceScanner() {
   stopButton.addEventListener("click", stopAttendanceCamera);
   const cameraStyle = document.createElement("style");
   cameraStyle.textContent = `#lbsParentQrReader video{width:100%!important;height:100%!important;object-fit:contain!important}#lbsParentQrReader canvas{max-width:100%!important}`;
-  cameraPanel.append(cameraTitle, startButton, reader, cameraStatus, stopButton, cameraStyle);
+  cameraPanel.append(cameraTitle, reader, cameraStatus, stopButton, cameraStyle);
 
   if (attendanceFrame) {
     attendanceFrame.removeAttribute("aria-hidden");
