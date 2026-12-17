@@ -1594,7 +1594,13 @@ window.addEventListener("message", async event => {
   if (!trusted) return;
   if (event.data.type === "LBS_KPI_PREVIEW_BACK") { closeKpiPreviewPortal(); return; }
   if (event.data.type !== "LBS_KPI_PREVIEW_READY") return;
-  if (!kpiPreviewStaff || String(event.data.staffId || "").toUpperCase() !== String(kpiPreviewStaff.staffId).toUpperCase()) return;
+  // Apps Script may drop the staffId query parameter during its Google-hosted
+  // redirect. The selected staff identity is held by the signed-in parent page,
+  // so accept READY with a blank staffId and send the authoritative staffId
+  // back in the authenticated response below. If READY includes an ID, it must match.
+  if (!kpiPreviewStaff) return;
+  if (event.data.staffId &&
+      String(event.data.staffId).toUpperCase() !== String(kpiPreviewStaff.staffId).toUpperCase()) return;
   try {
     const user = auth.currentUser;
     if (!user) throw new Error("Your sign-in session has ended. Please sign in again.");
