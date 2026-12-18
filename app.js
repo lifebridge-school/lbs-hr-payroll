@@ -791,12 +791,21 @@ async function startAttendanceCamera() {
     );
 
     await attendanceQrScanner.start(
-      { facingMode: "environment" },
+      { facingMode: { ideal: "environment" } },
       {
-        // Decode the complete camera image instead of cropping to a QR box.
-        // This allows the QR code to be read anywhere inside the visible preview.
-        fps: 10,
-        disableFlip: false
+        // Decode the complete camera image; do not crop to a small QR box.
+        // Request a higher-resolution rear-camera stream for mobile QR detail.
+        fps: 12,
+        disableFlip: false,
+        videoConstraints: {
+          facingMode: { ideal: "environment" },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+          frameRate: { ideal: 30 },
+          // Continuous autofocus is supported by many mobile cameras.
+          // Browsers that do not support this advanced constraint can ignore it.
+          advanced: [{ focusMode: "continuous" }]
+        }
       },
       async decodedText => {
         const qrText = String(decodedText || "").trim();
