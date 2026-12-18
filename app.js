@@ -706,6 +706,8 @@ function ensureAttendancePreconnection(user = auth.currentUser) {
   if (!attendanceFrame) {
     attendanceFrame = document.createElement("iframe");
     attendanceFrame.title = "LBS HR & Payroll secure attendance connection";
+    // Permit the embedded attendance form to request GPS after the teacher taps Submit.
+    attendanceFrame.setAttribute("allow", "geolocation");
     attendanceFrame.setAttribute("aria-hidden", "true");
     attendanceFrame.style.cssText = "width:1px;height:1px;border:0";
     attendanceFrame.src = LBS_ATTENDANCE_WEB_APP_URL;
