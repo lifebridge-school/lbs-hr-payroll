@@ -782,22 +782,20 @@ async function startAttendanceCamera() {
 
     attendanceQrScanner = new window.Html5Qrcode(
       "lbsParentQrReader",
-      { verbose: false }
+      {
+        verbose: false,
+        // Attendance QR codes are the only format needed here.
+        // Limiting formats reduces unnecessary decoder work.
+        formatsToSupport: [window.Html5QrcodeSupportedFormats.QR_CODE]
+      }
     );
 
     await attendanceQrScanner.start(
       { facingMode: "environment" },
       {
-        fps: 18,
-        aspectRatio: 4 / 3,
-        qrbox: (viewfinderWidth, viewfinderHeight) => {
-          // Use almost the entire camera preview as the active QR detection area.
-          // Keep a small margin so the scanning box stays inside the video frame.
-          const size = Math.floor(
-            Math.min(viewfinderWidth, viewfinderHeight) * 0.92
-          );
-          return { width: size, height: size };
-        },
+        // Decode the complete camera image instead of cropping to a QR box.
+        // This allows the QR code to be read anywhere inside the visible preview.
+        fps: 10,
         disableFlip: false
       },
       async decodedText => {
