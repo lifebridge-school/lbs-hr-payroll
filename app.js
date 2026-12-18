@@ -706,6 +706,7 @@ function ensureAttendancePreconnection(user = auth.currentUser) {
   if (!attendanceFrame) {
     attendanceFrame = document.createElement("iframe");
     attendanceFrame.title = "LBS HR & Payroll secure attendance connection";
+    attendanceFrame.setAttribute("allow", "geolocation");
     attendanceFrame.setAttribute("aria-hidden", "true");
     attendanceFrame.style.cssText = "width:1px;height:1px;border:0";
     attendanceFrame.src = LBS_ATTENDANCE_WEB_APP_URL;
@@ -787,6 +788,8 @@ async function startAttendanceCamera() {
     await attendanceQrScanner.start(
       { facingMode: "environment" },
       {
+        // Preserve the original camera configuration that was known to work
+        // across phones and computers. Keep a generous scan window.
         fps: 12,
         aspectRatio: 4 / 3,
         qrbox: (viewfinderWidth, viewfinderHeight) => {
@@ -903,16 +906,16 @@ function showAttendanceScanner() {
 
   const cameraPanel = document.createElement("div");
   cameraPanel.id = "lbsAttendanceCameraPanel";
-  cameraPanel.style.cssText = "flex:1 1 auto;min-width:0;min-height:0;padding:10px 12px;background:#f4f8f5;border-bottom:1px solid #dce7df;box-sizing:border-box;overflow-y:auto";
+  cameraPanel.style.cssText = "flex:0 0 auto;min-width:0;min-height:0;padding:8px 12px 10px;background:#f4f8f5;border-bottom:1px solid #dce7df;box-sizing:border-box;overflow:hidden";
   const cameraTitle = document.createElement("div");
   cameraTitle.textContent = "1. Scan the attendance QR code";
   cameraTitle.style.cssText = "font:700 13px Arial,sans-serif;color:#105333;margin-bottom:5px";
   const reader = document.createElement("div");
   reader.id = "lbsParentQrReader";
-  reader.style.cssText = "display:none;width:100%;height:clamp(280px,52vh,440px);max-height:54dvh;min-height:260px;overflow:hidden;border-radius:10px;background:#111;position:relative;flex:0 0 auto";
+  reader.style.cssText = "display:none;width:100%;aspect-ratio:4/3;height:auto;max-height:48dvh;min-height:210px;overflow:hidden;border-radius:10px;background:#111;position:relative;flex:0 0 auto";
   const cameraStatus = document.createElement("div");
   cameraStatus.id = "lbsAttendanceCameraStatus";
-  cameraStatus.textContent = "Opening camera… Your account connection will continue in the background.";
+  cameraStatus.textContent = "Point the camera at the official LBS attendance QR code.";
   cameraStatus.style.cssText = "font:12px/1.35 Arial,sans-serif;color:#52645a;background:#fff;border-radius:7px;padding:7px 8px;margin-top:6px;box-sizing:border-box";
   const stopButton = document.createElement("button");
   stopButton.id = "lbsAttendanceStopCamera";
@@ -921,7 +924,7 @@ function showAttendanceScanner() {
   stopButton.style.cssText = "display:none;width:100%;min-height:38px;border:1px solid #dce7df;border-radius:8px;padding:8px;background:#edf5ef;color:#105333;font:700 13px Arial,sans-serif;cursor:pointer;margin-top:6px;box-sizing:border-box";
   stopButton.addEventListener("click", stopAttendanceCamera);
   const cameraStyle = document.createElement("style");
-  cameraStyle.textContent = `#lbsParentQrReader video{width:100%!important;height:100%!important;object-fit:contain!important}#lbsParentQrReader canvas{max-width:100%!important}`;
+  cameraStyle.textContent = `#lbsParentQrReader video{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:10px}#lbsParentQrReader canvas{max-width:100%!important}#lbsParentQrReader__scan_region{width:100%!important;min-height:0!important}#lbsParentQrReader__dashboard{display:none!important}`;
   cameraPanel.append(cameraTitle, reader, cameraStatus, stopButton, cameraStyle);
 
   if (attendanceFrame) {
@@ -999,10 +1002,7 @@ window.addEventListener("message", async event => {
         "*"
       );
 
-      const status = document.getElementById("lbsAttendanceCameraStatus");
-      if (status) status.textContent =
-        "Connecting your LBS HR & Payroll account securely…";
-
+      // Authentication is handed off silently. Server-side verification remains mandatory.
       deliverAttendanceQrWhenReady();
     } catch (error) {
       console.error("LBS HR & Payroll authentication handoff failed:", error);
@@ -1019,12 +1019,7 @@ window.addEventListener("message", async event => {
     attendanceAccountConnected = true;
     attendanceConnectionStarting = false;
 
-    const status = document.getElementById("lbsAttendanceCameraStatus");
-    if (status && !attendanceQrRunning) {
-      status.textContent =
-        "Your LBS HR & Payroll account is connected. Click the button to open the camera.";
-    }
-
+    // Keep successful account verification silent; the teacher is already signed in.
     deliverAttendanceQrWhenReady();
     return;
   }
