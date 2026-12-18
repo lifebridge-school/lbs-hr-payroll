@@ -689,6 +689,7 @@ let attendanceOpening = false;
 let attendanceQrScanner = null;
 let attendanceQrRunning = false;
 let attendanceQrStarting = false;
+let attendanceQrDecoded = false;
 let attendanceOpenRequested = false;
 let attendancePendingQrText = '';
 
@@ -767,88 +768,138 @@ async function startAttendanceCamera() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     const status = document.getElementById("lbsAttendanceCameraStatus");
     if (status) status.textContent =
-      "Camera access is unavailable. Please use the published HTTPS website and the latest Safari or Chrome.";
+      "Camera access is unavailable. Please open the published HTTPS website in the latest Safari or Chrome.";
     return;
   }
 
   attendanceQrStarting = true;
+  attendanceQrDecoded = false;
   const status = document.getElementById("lbsAttendanceCameraStatus");
   const reader = document.getElementById("lbsParentQrReader");
 
+  const onDecoded = async decodedText => {
+    // Some phones report the same QR on several consecutive frames.
+    // Process only the first valid result.
+    if (attendanceQrDecoded) return;
+
+    const qrText = String(decodedText || "").trim();
+    if (!qrText.startsWith("LBSATTEND|")) {
+      if (status) status.textContent =
+        "This is not an LBS attendance QR code. Please scan the official school QR code.";
+      return;
+    }
+
+    attendanceQrDecoded = true;
+    await stopAttendanceCamera();
+
+    // Remove the camera panel completely after a successful scan so the
+    // attendance form receives the full phone screen.
+    const cameraPanel = document.getElementById("lbsAttendanceCameraPanel");
+    if (cameraPanel) cameraPanel.remove();
+    if (attendanceFrame) {
+      attendanceFrame.style.cssText = "display:block;width:100%;height:100%;min-height:0;min-width:0;border:0;flex:1 1 100%;background:#f4f8f5";
+    }
+
+    attendancePendingQrText = qrText;
+    deliverAttendanceQrWhenReady();
+
+    if (status) status.textContent = attendanceBackendWindow
+      ? "QR code scanned. Complete the attendance form below."
+      : "QR code scanned. Connecting securely to LBS HR & Payroll…";
+  };
+
+  const scanConfig = {
+    // A moderate frame rate is more reliable on older and lower-powered phones.
+    fps: 10,
+    // Do not force a 4:3 camera aspect ratio; some mobile cameras reject it.
+    // Keep the scan box inside the actual viewfinder dimensions.
+    qrbox: (viewfinderWidth, viewfinderHeight) => {
+      const shortestSide = Math.min(viewfinderWidth, viewfinderHeight);
+      const size = Math.max(80, Math.floor(shortestSide * 0.78));
+      return { width: size, height: size };
+    },
+    disableFlip: false
+  };
+
   try {
     if (reader) reader.style.display = "block";
-    if (status) status.textContent = "Requesting camera permission…";
+    if (status) status.textContent = "Checking available cameras…";
     await loadAttendanceQrLibrary();
 
-    attendanceQrScanner = new window.Html5Qrcode(
-      "lbsParentQrReader",
-      { verbose: false }
+    // Prefer a camera explicitly labelled as the rear/back camera. If the
+    // browser hides camera labels, try the environment-facing camera first,
+    // then try the enumerated devices as compatibility fallbacks.
+    const cameraChoices = [];
+    let cameras = [];
+    try {
+      cameras = await window.Html5Qrcode.getCameras();
+    } catch (enumerationError) {
+      console.warn("LBS camera enumeration unavailable; trying automatic rear camera selection.", enumerationError);
+    }
+
+    const rearCamera = cameras.find(camera =>
+      /back|rear|environment|world|traseira|trasera|后置|背面/i.test(String(camera.label || ""))
     );
 
-    await attendanceQrScanner.start(
-      { facingMode: "environment" },
-      {
-        // Preserve the original camera configuration that was known to work
-        // across phones and computers. Keep a generous scan window.
-        fps: 12,
-        aspectRatio: 4 / 3,
-        qrbox: (viewfinderWidth, viewfinderHeight) => {
-          const size = Math.max(
-            180,
-            Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.90)
-          );
-          return { width: size, height: size };
-        },
-        disableFlip: false
-      },
-      async decodedText => {
-        const qrText = String(decodedText || "").trim();
+    if (rearCamera && rearCamera.id) cameraChoices.push(rearCamera.id);
+    cameraChoices.push({ facingMode: "environment" });
 
-        if (!qrText.startsWith("LBSATTEND|")) {
-          if (status) status.textContent =
-            "This is not an LBS attendance QR code. Please scan the official school QR code.";
-          return;
-        }
-
-        await stopAttendanceCamera();
-
-        // Once a valid attendance QR code is read, remove the camera section
-        // completely so the attendance form can use the full phone screen.
-        const cameraPanel = document.getElementById("lbsAttendanceCameraPanel");
-        // Remove the entire camera panel from the layout (not just hide its video).
-        // This releases its flex space on small phone screens.
-        if (cameraPanel) cameraPanel.remove();
-        if (attendanceFrame) {
-          attendanceFrame.style.cssText = "display:block;width:100%;height:100%;min-height:0;min-width:0;border:0;flex:1 1 100%;background:#f4f8f5";
-        }
-
-        attendancePendingQrText = qrText;
-        deliverAttendanceQrWhenReady();
-
-        if (status) status.textContent = attendanceBackendWindow
-          ? "QR code scanned. Complete the attendance form below."
-          : "QR code scanned. Connecting securely to LBS HR & Payroll…";
+    // If automatic rear-camera selection is unsupported, try available
+    // device IDs, preferring later entries when labels are unavailable.
+    cameras.slice().reverse().forEach(camera => {
+      if (camera.id && !cameraChoices.some(choice => choice === camera.id)) {
+        cameraChoices.push(camera.id);
       }
-    );
+    });
 
-    attendanceQrRunning = true;
+    let started = false;
+    let lastCameraError = null;
+
+    for (const cameraChoice of cameraChoices) {
+      const scanner = new window.Html5Qrcode(
+        "lbsParentQrReader",
+        {
+          verbose: false,
+          formatsToSupport: [window.Html5QrcodeSupportedFormats.QR_CODE]
+        }
+      );
+      attendanceQrScanner = scanner;
+
+      try {
+        await scanner.start(cameraChoice, scanConfig, onDecoded);
+        attendanceQrRunning = true;
+        started = true;
+        break;
+      } catch (cameraError) {
+        lastCameraError = cameraError;
+        try { await scanner.clear(); } catch (_) {}
+        if (attendanceQrScanner === scanner) attendanceQrScanner = null;
+      }
+    }
+
+    if (!started) {
+      throw lastCameraError || new Error("No compatible camera was found on this device.");
+    }
+
     const stopButton = document.getElementById("lbsAttendanceStopCamera");
     if (stopButton) stopButton.style.display = "block";
-
     if (status) status.textContent =
-      "Camera is active. Point it at the official LBS attendance QR code.";
+      "Camera is active. Hold the official LBS QR code steady inside the frame.";
+
   } catch (error) {
     console.error("LBS HR & Payroll camera error:", error);
     const detail = error && error.name
       ? `${error.name}: ${error.message || "Camera could not start."}`
-      : (error.message || String(error));
-    if (status) status.textContent = detail;
+      : (error && error.message ? error.message : String(error));
+    if (status) status.textContent =
+      detail + " Please allow camera access and try again, or use another phone/browser.";
     if (reader) reader.style.display = "none";
     if (attendanceQrScanner) {
       try { await attendanceQrScanner.clear(); } catch (_) {}
     }
     attendanceQrScanner = null;
     attendanceQrRunning = false;
+    attendanceQrDecoded = false;
   } finally {
     attendanceQrStarting = false;
   }
@@ -924,7 +975,7 @@ function showAttendanceScanner() {
   stopButton.style.cssText = "display:none;width:100%;min-height:38px;border:1px solid #dce7df;border-radius:8px;padding:8px;background:#edf5ef;color:#105333;font:700 13px Arial,sans-serif;cursor:pointer;margin-top:6px;box-sizing:border-box";
   stopButton.addEventListener("click", stopAttendanceCamera);
   const cameraStyle = document.createElement("style");
-  cameraStyle.textContent = `#lbsParentQrReader video{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:10px}#lbsParentQrReader canvas{max-width:100%!important}#lbsParentQrReader__scan_region{width:100%!important;min-height:0!important}#lbsParentQrReader__dashboard{display:none!important}`;
+  cameraStyle.textContent = `#lbsParentQrReader video{width:100%!important;height:100%!important;object-fit:contain!important;border-radius:10px}#lbsParentQrReader canvas{max-width:100%!important}#lbsParentQrReader__scan_region{width:100%!important;min-height:0!important}#lbsParentQrReader__dashboard{display:none!important}`;
   cameraPanel.append(cameraTitle, reader, cameraStatus, stopButton, cameraStyle);
 
   if (attendanceFrame) {
