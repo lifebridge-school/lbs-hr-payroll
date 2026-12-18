@@ -788,12 +788,13 @@ async function startAttendanceCamera() {
     await attendanceQrScanner.start(
       { facingMode: "environment" },
       {
-        fps: 12,
+        fps: 18,
         aspectRatio: 4 / 3,
         qrbox: (viewfinderWidth, viewfinderHeight) => {
-          const size = Math.max(
-            160,
-            Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.76)
+          // Use almost the entire camera preview as the active QR detection area.
+          // Keep a small margin so the scanning box stays inside the video frame.
+          const size = Math.floor(
+            Math.min(viewfinderWidth, viewfinderHeight) * 0.92
           );
           return { width: size, height: size };
         },
