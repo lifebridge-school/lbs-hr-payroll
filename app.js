@@ -782,30 +782,24 @@ async function startAttendanceCamera() {
 
     attendanceQrScanner = new window.Html5Qrcode(
       "lbsParentQrReader",
-      {
-        verbose: false,
-        // Attendance QR codes are the only format needed here.
-        // Limiting formats reduces unnecessary decoder work.
-        formatsToSupport: [window.Html5QrcodeSupportedFormats.QR_CODE]
-      }
+      { verbose: false }
     );
 
     await attendanceQrScanner.start(
-      { facingMode: { ideal: "environment" } },
+      { facingMode: "environment" },
       {
-        // Decode the complete camera image; do not crop to a small QR box.
-        // Request a higher-resolution rear-camera stream for mobile QR detail.
+        // Preserve the original camera configuration that was known to work
+        // across phones and computers. Keep a generous scan window.
         fps: 12,
-        disableFlip: false,
-        videoConstraints: {
-          facingMode: { ideal: "environment" },
-          width: { ideal: 1920 },
-          height: { ideal: 1080 },
-          frameRate: { ideal: 30 },
-          // Continuous autofocus is supported by many mobile cameras.
-          // Browsers that do not support this advanced constraint can ignore it.
-          advanced: [{ focusMode: "continuous" }]
-        }
+        aspectRatio: 4 / 3,
+        qrbox: (viewfinderWidth, viewfinderHeight) => {
+          const size = Math.max(
+            180,
+            Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.90)
+          );
+          return { width: size, height: size };
+        },
+        disableFlip: false
       },
       async decodedText => {
         const qrText = String(decodedText || "").trim();
