@@ -136,6 +136,19 @@ const managementSection =
 const managementServices =
   document.getElementById("managementServices");
 
+/* Payslip tile: activate the existing dashboard item. */
+const payslipTile = document.querySelector('[data-service="payslip"]');
+if (payslipTile) {
+  payslipTile.disabled = false;
+  payslipTile.removeAttribute("disabled");
+  payslipTile.classList.remove("coming-soon");
+  payslipTile.removeAttribute("aria-disabled");
+  payslipTile.tabIndex = 0;
+  payslipTile.style.cursor = "pointer";
+  payslipTile.querySelector(".coming-soon-label")?.remove();
+}
+
+
 /* ==========================================
    MESSAGE HELPER
 ========================================== */
@@ -1866,6 +1879,157 @@ document.addEventListener("click", event => {
 
 
 /* ==========================================
+   LBS PAYSLIP PORTAL
+   Separate Apps Script deployment with Firebase token handoff.
+========================================== */
+
+const LBS_PAYSLIP_WEB_APP_URL =
+  "https://script.google.com/macros/s/AKfycbytH_iETtYopEox8y8nkxgK38mkIsE8N-HHapgTFpWIGkOu62ZBKQIGeWd03ivbnwOmiw/exec";
+
+let payslipModal = null;
+let payslipFrame = null;
+let payslipOpening = false;
+
+function closePayslipPortal() {
+  if (payslipModal) payslipModal.style.display = "none";
+  payslipOpening = false;
+  document.body.style.overflow = "";
+  document.removeEventListener("keydown", handlePayslipEscape);
+}
+
+function handlePayslipEscape(event) {
+  if (event.key === "Escape" && payslipModal) closePayslipPortal();
+}
+
+function openPayslipPortal() {
+  if (payslipOpening) return;
+  if (!auth.currentUser) {
+    alert("Please sign in to LBS HR & Payroll first.");
+    return;
+  }
+
+  if (payslipModal) {
+    payslipModal.style.display = "flex";
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", handlePayslipEscape);
+    return;
+  }
+
+  payslipOpening = true;
+  const overlay = document.createElement("div");
+  overlay.id = "lbsPayslipModal";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", "LBS Payslip");
+  overlay.style.cssText =
+    "position:fixed;inset:0;z-index:100003;background:rgba(15,25,20,.72);" +
+    "display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box";
+
+  const panel = document.createElement("div");
+  panel.style.cssText =
+    "width:min(100%,1000px);height:min(95vh,1100px);height:min(95dvh,1100px);" +
+    "background:#f4f8f5;border-radius:18px;overflow:hidden;" +
+    "box-shadow:0 18px 60px rgba(0,0,0,.28);display:flex;flex-direction:column";
+
+  const topbar = document.createElement("div");
+  topbar.style.cssText =
+    "height:54px;min-height:54px;flex:0 0 54px;display:flex;align-items:center;" +
+    "justify-content:space-between;gap:10px;padding:0 16px;" +
+    "background:linear-gradient(110deg,#e8f7ee 0%,#d4eee0 100%);color:#123d2b;" +
+    "font:700 15px Arial,sans-serif;box-sizing:border-box;border-bottom:1px solid #c5e3d1";
+
+  const heading = document.createElement("span");
+  heading.textContent = "LBS Payslip";
+  const closeButton = document.createElement("button");
+  closeButton.type = "button";
+  closeButton.textContent = "Close ×";
+  closeButton.setAttribute("aria-label", "Close Payslip");
+  closeButton.style.cssText =
+    "flex:0 0 auto;border:0;border-radius:999px;padding:8px 13px;" +
+    "background:#c9232b;color:#fff;font:700 13px Arial,sans-serif;white-space:nowrap;cursor:pointer";
+  closeButton.addEventListener("click", closePayslipPortal);
+  topbar.append(heading, closeButton);
+
+  const frame = document.createElement("iframe");
+  frame.id = "lbsPayslipFrame";
+  frame.title = "LBS Payslip Statement";
+  frame.src = LBS_PAYSLIP_WEB_APP_URL;
+  frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+  frame.style.cssText =
+    "width:100%;height:100%;min-height:0;border:0;flex:1;background:#f4f8f5";
+
+  payslipFrame = frame;
+  panel.append(topbar, frame);
+  overlay.append(panel);
+
+  if (window.matchMedia("(max-width: 600px)").matches) {
+    overlay.style.padding = "0";
+    panel.style.width = "100%";
+    panel.style.height = "100dvh";
+    panel.style.borderRadius = "0";
+    topbar.style.height = "52px";
+    topbar.style.minHeight = "52px";
+    topbar.style.flexBasis = "52px";
+    topbar.style.padding = "0 12px";
+    topbar.style.fontSize = "14px";
+    closeButton.style.padding = "7px 11px";
+    closeButton.style.fontSize = "12px";
+  }
+
+  overlay.addEventListener("click", event => {
+    if (event.target === overlay) closePayslipPortal();
+  });
+  document.addEventListener("keydown", handlePayslipEscape);
+  payslipModal = overlay;
+  document.body.append(overlay);
+  document.body.style.overflow = "hidden";
+  payslipOpening = false;
+}
+
+/* Send the Firebase ID token only after the Payslip page announces READY. */
+window.addEventListener("message", async event => {
+  if (!payslipModal || !payslipFrame || !event.source || !event.data ||
+      typeof event.data !== "object") return;
+
+  const host = (() => {
+    try { return new URL(event.origin).hostname; }
+    catch (_) { return ""; }
+  })();
+  const isGoogleAppsScriptOrigin =
+    host === "script.google.com" ||
+    host === "script.googleusercontent.com" ||
+    host.endsWith(".googleusercontent.com");
+
+  if (!isGoogleAppsScriptOrigin ||
+      event.source !== payslipFrame.contentWindow ||
+      event.data.type !== "LBS_PAYSLIP_READY") return;
+
+  try {
+    const user = auth.currentUser;
+    if (!user) throw new Error("Your LBS HR & Payroll session has ended. Please sign in again.");
+    const idToken = await user.getIdToken();
+    event.source.postMessage({ type: "LBS_PAYSLIP_AUTH", idToken }, "*");
+  } catch (error) {
+    console.error("LBS Payslip authentication handoff failed:", error);
+    const message = document.createElement("div");
+    message.textContent = error.message || "Unable to securely connect to LBS Payslip.";
+    message.style.cssText = "padding:14px;color:#a12622;background:#fff0ef;font:14px Arial,sans-serif";
+    payslipFrame.insertAdjacentElement("beforebegin", message);
+  }
+});
+
+/* Open Payslip from the Staff Services tile. */
+document.addEventListener("click", event => {
+  const tile = event.target instanceof Element
+    ? event.target.closest('[data-service="payslip"]')
+    : null;
+  if (!tile) return;
+  event.preventDefault();
+  openPayslipPortal();
+});
+
+
+/* ==========================================
    LBS LEAVE MANAGEMENT PORTAL
    Uses the separate LBS Leave Management Apps Script deployment.
    Only active Super Admin accounts and the two approved Brand Managers can open the manager page.
@@ -2091,7 +2255,7 @@ document.addEventListener("click", event => {
 /* Destroy retained service pages on sign-out so another person using the same
    device cannot see the previous staff member's cached information. */
 function clearCachedServiceFramesOnSignOut() {
-  [kpiManagerModal, kpiModal, kpiPreviewModal, attendanceRecordModal, leaveModal]
+  [kpiManagerModal, kpiModal, kpiPreviewModal, attendanceRecordModal, leaveModal, payslipModal]
     .forEach(modal => { if (modal) modal.remove(); });
 
   kpiManagerModal = null;
@@ -2110,6 +2274,9 @@ function clearCachedServiceFramesOnSignOut() {
   leaveFrame = null;
   leaveBackendWindow = null;
   leaveCurrentView = "teacher";
+  payslipModal = null;
+  payslipFrame = null;
+  payslipOpening = false;
 
   if (attendanceQrScanner && attendanceQrRunning) {
     attendanceQrScanner.stop().catch(() => {});
