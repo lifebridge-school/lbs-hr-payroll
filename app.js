@@ -2002,30 +2002,48 @@ function openPayslipPortal() {
   payslipOpening = false;
 }
 
-/* Apps Script HtmlService may place the actual Payslip document inside
-   a Google-hosted child frame. Accept READY only from a Google Apps Script
-   origin, then reply directly to that exact sending window. */
+/* Identify the Payslip document even if Apps Script wraps it in
+   one or more Google-hosted nested frames. This avoids relying on a
+   redirect-dependent origin string. Only frames inside our Payslip iframe
+   are allowed to request the Firebase token. */
+function isPayslipFrameWindow(sourceWindow) {
+  if (!payslipFrame || !payslipFrame.contentWindow || !sourceWindow) return false;
+
+  const pending = [payslipFrame.contentWindow];
+  const visited = new Set();
+
+  while (pending.length) {
+    const current = pending.pop();
+    if (!current || visited.has(current)) continue;
+    if (current === sourceWindow) return true;
+    visited.add(current);
+
+    try {
+      const count = current.frames.length;
+      for (let i = 0; i < count; i++) {
+        pending.push(current.frames[i]);
+      }
+    } catch (_) {
+      // Cross-origin frame traversal may be restricted; continue safely.
+    }
+  }
+  return false;
+}
+
 window.addEventListener("message", async event => {
-  if (!payslipFrame || !event.source || !event.data ||
-      typeof event.data !== "object" ||
+  if (!event.data || typeof event.data !== "object" ||
       event.data.type !== "LBS_PAYSLIP_READY") return;
 
-  const originHost = (() => {
-    try { return new URL(event.origin).hostname; }
-    catch (_) { return ""; }
-  })();
-
-  const trustedPayslipOrigin =
-    originHost === "script.google.com" ||
-    originHost === "script.googleusercontent.com" ||
-    originHost.endsWith(".googleusercontent.com");
-
-  if (!trustedPayslipOrigin) return;
+  if (!isPayslipFrameWindow(event.source)) return;
 
   try {
     const user = auth.currentUser;
     if (!user) throw new Error("Your LBS HR & Payroll session has ended. Please sign in again.");
+
     const idToken = await user.getIdToken();
+    // Re-check the sender is still part of this Payslip frame before sharing.
+    if (!isPayslipFrameWindow(event.source)) return;
+
     event.source.postMessage({ type: "LBS_PAYSLIP_AUTH", idToken }, "*");
   } catch (error) {
     console.error("LBS Payslip authentication handoff failed:", error);
