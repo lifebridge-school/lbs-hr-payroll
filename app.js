@@ -2002,18 +2002,30 @@ function openPayslipPortal() {
   payslipOpening = false;
 }
 
-/* The iframe window itself is checked. Apps Script can use a redirected or
-   sandboxed origin, so an origin-string allowlist can reject valid READY events. */
+/* Apps Script HtmlService may place the actual Payslip document inside
+   a Google-hosted child frame. Accept READY only from a Google Apps Script
+   origin, then reply directly to that exact sending window. */
 window.addEventListener("message", async event => {
-  if (!payslipFrame || event.source !== payslipFrame.contentWindow ||
-      !event.data || typeof event.data !== "object" ||
+  if (!payslipFrame || !event.source || !event.data ||
+      typeof event.data !== "object" ||
       event.data.type !== "LBS_PAYSLIP_READY") return;
+
+  const originHost = (() => {
+    try { return new URL(event.origin).hostname; }
+    catch (_) { return ""; }
+  })();
+
+  const trustedPayslipOrigin =
+    originHost === "script.google.com" ||
+    originHost === "script.googleusercontent.com" ||
+    originHost.endsWith(".googleusercontent.com");
+
+  if (!trustedPayslipOrigin) return;
 
   try {
     const user = auth.currentUser;
     if (!user) throw new Error("Your LBS HR & Payroll session has ended. Please sign in again.");
     const idToken = await user.getIdToken();
-    if (!payslipFrame || event.source !== payslipFrame.contentWindow) return;
     event.source.postMessage({ type: "LBS_PAYSLIP_AUTH", idToken }, "*");
   } catch (error) {
     console.error("LBS Payslip authentication handoff failed:", error);
