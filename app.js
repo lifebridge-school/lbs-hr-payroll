@@ -654,6 +654,10 @@ onAuthStateChanged(auth, async (user) => {
 
     displayDashboard(user, account);
 
+    // Preload Payslip after the dashboard's identity check so it is ready
+    // in the background when the staff member opens it.
+    preloadPayslipPortal();
+
     // Attendance Scanner connects only when the user opens Attendance.
     // This keeps the initial dashboard login lightweight.
 
@@ -1889,33 +1893,11 @@ const LBS_PAYSLIP_WEB_APP_URL =
 let payslipModal = null;
 let payslipFrame = null;
 let payslipOpening = false;
+let payslipPreloadStarted = false;
 
-function closePayslipPortal() {
-  if (payslipModal) payslipModal.style.display = "none";
-  payslipOpening = false;
-  document.body.style.overflow = "";
-  document.removeEventListener("keydown", handlePayslipEscape);
-}
+function buildPayslipPortal() {
+  if (payslipModal) return;
 
-function handlePayslipEscape(event) {
-  if (event.key === "Escape" && payslipModal) closePayslipPortal();
-}
-
-function openPayslipPortal() {
-  if (payslipOpening) return;
-  if (!auth.currentUser) {
-    alert("Please sign in to LBS HR & Payroll first.");
-    return;
-  }
-
-  if (payslipModal) {
-    payslipModal.style.display = "flex";
-    document.body.style.overflow = "hidden";
-    document.addEventListener("keydown", handlePayslipEscape);
-    return;
-  }
-
-  payslipOpening = true;
   const overlay = document.createElement("div");
   overlay.id = "lbsPayslipModal";
   overlay.setAttribute("role", "dialog");
@@ -1923,7 +1905,7 @@ function openPayslipPortal() {
   overlay.setAttribute("aria-label", "LBS Payslip");
   overlay.style.cssText =
     "position:fixed;inset:0;z-index:100003;background:rgba(15,25,20,.72);" +
-    "display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box";
+    "display:none;align-items:center;justify-content:center;padding:8px;box-sizing:border-box";
 
   const panel = document.createElement("div");
   panel.style.cssText =
@@ -1940,6 +1922,7 @@ function openPayslipPortal() {
 
   const heading = document.createElement("span");
   heading.textContent = "LBS Payslip";
+
   const closeButton = document.createElement("button");
   closeButton.type = "button";
   closeButton.textContent = "Close ×";
@@ -1979,42 +1962,69 @@ function openPayslipPortal() {
   overlay.addEventListener("click", event => {
     if (event.target === overlay) closePayslipPortal();
   });
-  document.addEventListener("keydown", handlePayslipEscape);
+
   payslipModal = overlay;
   document.body.append(overlay);
+}
+
+function preloadPayslipPortal() {
+  if (payslipPreloadStarted || !auth.currentUser) return;
+  payslipPreloadStarted = true;
+  buildPayslipPortal();
+}
+
+function closePayslipPortal() {
+  if (payslipModal) payslipModal.style.display = "none";
+  payslipOpening = false;
+  document.body.style.overflow = "";
+  document.removeEventListener("keydown", handlePayslipEscape);
+}
+
+function handlePayslipEscape(event) {
+  if (event.key === "Escape" && payslipModal &&
+      payslipModal.style.display !== "none") {
+    closePayslipPortal();
+  }
+}
+
+function openPayslipPortal() {
+  if (payslipOpening) return;
+  if (!auth.currentUser) {
+    alert("Please sign in to LBS HR & Payroll first.");
+    return;
+  }
+
+  payslipOpening = true;
+  buildPayslipPortal();
+  payslipModal.style.display = "flex";
   document.body.style.overflow = "hidden";
+  document.addEventListener("keydown", handlePayslipEscape);
   payslipOpening = false;
 }
 
-/* Send the Firebase ID token only after the Payslip page announces READY. */
+/* The iframe window itself is checked. Apps Script can use a redirected or
+   sandboxed origin, so an origin-string allowlist can reject valid READY events. */
 window.addEventListener("message", async event => {
-  if (!payslipModal || !payslipFrame || !event.source || !event.data ||
-      typeof event.data !== "object") return;
-
-  const host = (() => {
-    try { return new URL(event.origin).hostname; }
-    catch (_) { return ""; }
-  })();
-  const isGoogleAppsScriptOrigin =
-    host === "script.google.com" ||
-    host === "script.googleusercontent.com" ||
-    host.endsWith(".googleusercontent.com");
-
-  if (!isGoogleAppsScriptOrigin ||
-      event.source !== payslipFrame.contentWindow ||
+  if (!payslipFrame || event.source !== payslipFrame.contentWindow ||
+      !event.data || typeof event.data !== "object" ||
       event.data.type !== "LBS_PAYSLIP_READY") return;
 
   try {
     const user = auth.currentUser;
     if (!user) throw new Error("Your LBS HR & Payroll session has ended. Please sign in again.");
     const idToken = await user.getIdToken();
+    if (!payslipFrame || event.source !== payslipFrame.contentWindow) return;
     event.source.postMessage({ type: "LBS_PAYSLIP_AUTH", idToken }, "*");
   } catch (error) {
     console.error("LBS Payslip authentication handoff failed:", error);
-    const message = document.createElement("div");
-    message.textContent = error.message || "Unable to securely connect to LBS Payslip.";
-    message.style.cssText = "padding:14px;color:#a12622;background:#fff0ef;font:14px Arial,sans-serif";
-    payslipFrame.insertAdjacentElement("beforebegin", message);
+    if (payslipFrame && !document.getElementById("lbsPayslipAuthError")) {
+      const message = document.createElement("div");
+      message.id = "lbsPayslipAuthError";
+      message.textContent = error.message || "Unable to securely connect to LBS Payslip.";
+      message.style.cssText =
+        "padding:14px;color:#a12622;background:#fff0ef;font:14px Arial,sans-serif";
+      payslipFrame.insertAdjacentElement("beforebegin", message);
+    }
   }
 });
 
@@ -2277,6 +2287,7 @@ function clearCachedServiceFramesOnSignOut() {
   payslipModal = null;
   payslipFrame = null;
   payslipOpening = false;
+  payslipPreloadStarted = false;
 
   if (attendanceQrScanner && attendanceQrRunning) {
     attendanceQrScanner.stop().catch(() => {});
