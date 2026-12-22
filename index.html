@@ -6,6 +6,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#176B42">
   <meta name="description" content="Life Bridge International Language School HR and Payroll Portal">
+
+  <!-- PWA: app identity and installation settings -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./images/lbs-round-apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="LBS HR">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
   <title>LBS HR &amp; Payroll</title>
   <link rel="stylesheet" href="./style.css">
 </head>
@@ -257,5 +265,17 @@
 
   <!-- FIREBASE APPLICATION -->
   <script type="module" src="./app.js"></script>
+
+  <!-- PWA: register the lightweight service worker -->
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js")
+          .catch((error) => {
+            console.error("LBS PWA service worker registration failed:", error);
+          });
+      });
+    }
+  </script>
 </body>
 </html>
