@@ -920,7 +920,7 @@ function showAttendanceScanner() {
 
   const cameraPanel = document.createElement("div");
   cameraPanel.id = "lbsAttendanceCameraPanel";
-  cameraPanel.style.cssText = "flex:1 1 auto;min-width:0;min-height:0;padding:10px 12px;background:#f4f8f5;border-bottom:1px solid #dce7df;box-sizing:border-box;overflow-y:auto";
+  cameraPanel.style.cssText = "flex:0 0 auto;min-width:0;min-height:0;padding:10px 12px 8px;background:#f4f8f5;border-bottom:1px solid #dce7df;box-sizing:border-box;overflow:visible";
   const cameraTitle = document.createElement("div");
   cameraTitle.textContent = "1. Scan the attendance QR code";
   cameraTitle.style.cssText = "font:700 13px Arial,sans-serif;color:#105333;margin-bottom:5px";
@@ -930,12 +930,12 @@ function showAttendanceScanner() {
   const cameraStatus = document.createElement("div");
   cameraStatus.id = "lbsAttendanceCameraStatus";
   cameraStatus.textContent = "Opening camera… Your account connection will continue in the background.";
-  cameraStatus.style.cssText = "font:12px/1.35 Arial,sans-serif;color:#52645a;background:#fff;border-radius:7px;padding:7px 8px;margin-top:6px;box-sizing:border-box";
+  cameraStatus.style.cssText = "font:12px/1.35 Arial,sans-serif;color:#52645a;background:#fff;border-radius:7px;padding:7px 8px;margin-top:5px;box-sizing:border-box";
   const stopButton = document.createElement("button");
   stopButton.id = "lbsAttendanceStopCamera";
   stopButton.type = "button";
   stopButton.textContent = "Stop Camera";
-  stopButton.style.cssText = "display:none;width:100%;min-height:38px;border:1px solid #dce7df;border-radius:8px;padding:8px;background:#edf5ef;color:#105333;font:700 13px Arial,sans-serif;cursor:pointer;margin-top:6px;box-sizing:border-box";
+  stopButton.style.cssText = "display:none;width:100%;min-height:38px;border:1px solid #dce7df;border-radius:8px;padding:8px;background:#edf5ef;color:#105333;font:700 13px Arial,sans-serif;cursor:pointer;margin-top:5px;margin-bottom:0;box-sizing:border-box";
   stopButton.addEventListener("click", stopAttendanceCamera);
   const cameraStyle = document.createElement("style");
   cameraStyle.textContent = `#lbsParentQrReader video{width:100%!important;height:100%!important;object-fit:contain!important}#lbsParentQrReader canvas{max-width:100%!important}`;
